@@ -1,309 +1,951 @@
-document.addEventListener('DOMContentLoaded', () => {
-  const firebaseConfig = {
-    apiKey: "AIzaSyD6YYN18UwaqRtygcN0SK8qpa5D8A0KZBw",
-    authDomain: "bemarket-78787.firebaseapp.com",
-    projectId: "bemarket-78787",
-    storageBucket: "bemarket-78787.appspot.com",
-    messagingSenderId: "442650361143",
-    appId: "1:442650361143:web:6c3d3809a6ca6a528f6eb2"
-  };
+// Конфигурация редкостей и базовых параметров
+const RARITIES = {
+    consumer:   { id: 'consumer',   name: 'Ширпотреб',      color: '#b0c3d9', mult: 0.45 },
+    industrial: { id: 'industrial', name: 'Промышленное',   color: '#5e98d9', mult: 0.85 },
+    milspec:    { id: 'milspec',    name: 'Армейское',      color: '#4b69ff', mult: 1.50 },
+    restricted: { id: 'restricted', name: 'Запрещённое',    color: '#8847ff', mult: 3.20 },
+    classified: { id: 'classified', name: 'Засекреченное',  color: '#d32ce6', mult: 7.50 },
+    covert:     { id: 'covert',     name: 'Тайное',         color: '#eb4b4b', mult: 18.0 },
+    gold:       { id: 'gold',       name: 'Эксклюзив',      color: '#ffd700', mult: 45.0 }
+};
 
-  let db;
-  try {
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
+const WEAPON_MODELS = [
+    { name: 'AK-47', type: 'rifle', base: 1.4 },
+    { name: 'M4A4', type: 'rifle', base: 1.35 },
+    { name: 'M4A1-S', type: 'rifle', base: 1.45 },
+    { name: 'AWP', type: 'sniper', base: 1.8 },
+    { name: 'Desert Eagle', type: 'pistol', base: 1.2 },
+    { name: 'Glock-18', type: 'pistol', base: 0.8 },
+    { name: 'USP-S', type: 'pistol', base: 0.9 },
+    { name: 'P250', type: 'pistol', base: 0.7 },
+    { name: 'Five-SeveN', type: 'pistol', base: 0.75 },
+    { name: 'Tec-9', type: 'pistol', base: 0.75 },
+    { name: 'MP9', type: 'smg', base: 0.85 },
+    { name: 'MAC-10', type: 'smg', base: 0.8 },
+    { name: 'UMP-45', type: 'smg', base: 0.85 },
+    { name: 'P90', type: 'smg', base: 1.0 },
+    { name: 'FAMAS', type: 'rifle', base: 0.95 },
+    { name: 'Galil AR', type: 'rifle', base: 0.95 },
+    { name: 'AUG', type: 'rifle', base: 1.1 },
+    { name: 'SG 553', type: 'rifle', base: 1.1 },
+    { name: 'SSG 08', type: 'sniper', base: 1.05 },
+    { name: 'Нож-бабочка', type: 'knife', base: 3.2 },
+    { name: 'Керамбит', type: 'knife', base: 3.4 },
+    { name: 'Штык-нож M9', type: 'knife', base: 3.0 },
+    { name: 'Нож Скелетный', type: 'knife', base: 2.9 },
+    { name: 'Перчатки Спецназа', type: 'gloves', base: 2.8 }
+];
+
+const SKIN_THEMES = [
+    { title: 'Азимов', c1: '#ff6b00', c2: '#ffffff' },
+    { title: 'Неоновый гонщик', c1: '#ff007f', c2: '#00f0ff' },
+    { title: 'История о драконе', c1: '#ffd700', c2: '#8b0000' },
+    { title: 'Кровавая паутина', c1: '#d90429', c2: '#1a1a1a' },
+    { title: 'Вулкан', c1: '#00b4d8', c2: '#e0fbfc' },
+    { title: 'Гиперзверь', c1: '#7209b7', c2: '#4cc9f0' },
+    { title: 'Градиент', c1: '#f72585', c2: '#fee440' },
+    { title: 'Киберпанк', c1: '#fcee0a', c2: '#00f0ff' },
+    { title: 'Ледяной уголь', c1: '#3a86ff', c2: '#14213d' },
+    { title: 'Токсик', c1: '#38b000', c2: '#004b23' },
+    { title: 'Золотая арабеска', c1: '#ffb703', c2: '#fb8500' },
+    { title: 'Поток информации', c1: '#edf2f4', c2: '#ef233c' },
+    { title: 'Огненный змей', c1: '#2b9348', c2: '#ff9f1c' },
+    { title: 'Синий фосфор', c1: '#023e8a', c2: '#48cae4' },
+    { title: 'Вой', c1: '#e63946', c2: '#ffb703' },
+    { title: 'Медуза', c1: '#1d3557', c2: '#a8dadc' },
+    { title: 'Призрак', c1: '#6c757d', c2: '#dee2e6' },
+    { title: 'Сафари', c1: '#a3b18a', c2: '#588157' }
+];
+
+function getWeaponSVG(type, c1, c2) {
+    const gradId = 'g_' + Math.random().toString(36).substring(2, 8);
+    let path = '';
+    if (type === 'knife') {
+        path = `<path d="M15,42 Q45,38 75,20 Q95,12 110,18 Q90,34 65,42 L45,48 L15,48 Z" fill="url(#${gradId})" stroke="#fff" stroke-width="1.5"/>`;
+    } else if (type === 'pistol') {
+        path = `<path d="M35,18 L85,18 L85,32 L58,32 L52,52 L34,52 L40,32 L35,32 Z" fill="url(#${gradId})" stroke="#fff" stroke-width="1.5"/>`;
+    } else if (type === 'sniper') {
+        path = `<path d="M10,32 L42,32 L48,22 L75,22 L78,30 L115,30 L115,35 L75,35 L68,45 L58,45 L60,36 L35,36 L22,48 L10,48 Z" fill="url(#${gradId})" stroke="#fff" stroke-width="1.3"/>`;
+    } else if (type === 'gloves') {
+        path = `<rect x="28" y="15" width="26" height="36" rx="8" fill="url(#${gradId})" stroke="#fff" stroke-width="1.5"/><rect x="64" y="15" width="26" height="36" rx="8" fill="url(#${gradId})" stroke="#fff" stroke-width="1.5"/>`;
+    } else {
+        path = `<path d="M12,30 L38,30 L45,22 L82,22 L86,28 L110,28 L110,34 L82,34 L76,48 L66,48 L68,35 L52,35 L48,46 L38,46 L40,35 L24,46 L12,46 Z" fill="url(#${gradId})" stroke="#fff" stroke-width="1.4"/>`;
     }
-    db = firebase.firestore();
-  } catch (err) {
-    console.error("Ошибка Firebase:", err);
-  }
+    return `<svg viewBox="0 0 120 64" xmlns="http://w3.org">
+        <defs><linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/>
+        </linearGradient></defs>${path}</svg>`;
+}
+const ALL_SKINS = [];
+const ALL_CASES = [];
 
-  // Создание уникального идентификатора владельца устройств
-  let userToken = localStorage.getItem('bemarket_user_token');
-  if (!userToken) {
-    userToken = 'user_' + Math.random().toString(36).substring(2, 15);
-    localStorage.setItem('bemarket_user_token', userToken);
-  }
+function initDatabase() {
+    let skinId = 1;
+    const rarityKeys = Object.keys(RARITIES);
 
-  const openModalBtn = document.getElementById('openModalBtn');
-  const closeModalBtn = document.getElementById('closeModalBtn');
-  const closeModalCross = document.getElementById('closeModalCross');
-  const modalOverlay = document.getElementById('modalOverlay');
-  const productForm = document.getElementById('productForm');
-  const productsGrid = document.getElementById('productsGrid');
-  const themeToggleBtn = document.getElementById('themeToggleBtn');
-  const cooldownTimer = document.getElementById('cooldownTimer');
-  const submitBtn = document.getElementById('submitBtn');
-  const searchInput = document.getElementById('searchInput');
-  const categoryFilter = document.getElementById('categoryFilter');
-  const notification = document.getElementById('notification');
+    for (let w = 0; w < WEAPON_MODELS.length; w++) {
+        for (let t = 0; t < SKIN_THEMES.length; t++) {
+            const weapon = WEAPON_MODELS[w];
+            const theme = SKIN_THEMES[t];
+            let rKey = rarityKeys[(w + t) % rarityKeys.length];
+            if (weapon.type === 'knife' || weapon.type === 'gloves') {
+                rKey = (t % 3 === 0) ? 'gold' : 'covert';
+            }
+            const rarity = RARITIES[rKey];
+            const rawPrice = weapon.base * rarity.mult * (0.85 + ((w * 7 + t * 3) % 40) / 100);
 
-  const priceInput = document.getElementById('priceInput');
-  const negotiableCheckbox = document.getElementById('negotiableCheckbox');
-
-  let allProducts = [];
-  let lastPostTime = 0;
-  const COOLDOWN_DURATION = 3 * 60 * 1000;
-
-  if (negotiableCheckbox && priceInput) {
-    negotiableCheckbox.addEventListener('change', () => {
-      if (negotiableCheckbox.checked) {
-        priceInput.value = '';
-        priceInput.disabled = true;
-      } else {
-        priceInput.disabled = false;
-      }
-    });
-  }
-
-  if (themeToggleBtn) {
-    themeToggleBtn.addEventListener('click', () => {
-      document.body.classList.toggle('dark-mode');
-      const isDark = document.body.classList.contains('dark-mode');
-      themeToggleBtn.textContent = isDark ? '☀️ Светлая тема' : '🌙 Тёмная тема';
-    });
-  }
-
-  const openModal = () => modalOverlay && modalOverlay.classList.remove('hidden');
-  const closeModal = () => modalOverlay && modalOverlay.classList.add('hidden');
-
-  if (openModalBtn) openModalBtn.addEventListener('click', openModal);
-  if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
-  if (closeModalCross) closeModalCross.addEventListener('click', closeModal);
-
-  if (modalOverlay) {
-    modalOverlay.addEventListener('click', (e) => {
-      if (e.target === modalOverlay) closeModal();
-    });
-  }
-
-  function showNotification(msg) {
-    if (!notification) return;
-    notification.textContent = msg;
-    notification.classList.remove('hidden');
-    setTimeout(() => {
-      notification.classList.add('hidden');
-    }, 3000);
-  }
-
-  function checkCooldown() {
-    if (!cooldownTimer || !submitBtn) return true;
-    const now = Date.now();
-    const timePassed = now - lastPostTime;
-    if (timePassed < COOLDOWN_DURATION) {
-      const remainingSeconds = Math.ceil((COOLDOWN_DURATION - timePassed) / 1000);
-      cooldownTimer.textContent = `Подождите ${remainingSeconds} сек. перед следующим объявлением.`;
-      cooldownTimer.classList.remove('hidden');
-      submitBtn.disabled = true;
-      return false;
+            ALL_SKINS.push({
+                id: skinId++,
+                name: `${weapon.name} | ${theme.title}`,
+                type: weapon.type,
+                rarity: rarity,
+                basePrice: Number(rawPrice.toFixed(2)),
+                svg: getWeaponSVG(weapon.type, theme.c1, theme.c2)
+            });
+        }
     }
-    cooldownTimer.classList.add('hidden');
-    submitBtn.disabled = false;
-    return true;
-  }
 
-  setInterval(checkCooldown, 1000);
+    const caseTemplates = [
+        { name: 'Стартовый Бонус', price: 0, free: true, icon: '🎁', cat: 'free' },
+        { name: 'Спасательный Пак', price: 0, free: true, icon: '🆘', cat: 'free' },
+        { name: 'Ежедневный Шанс', price: 0, free: true, icon: '🍀', cat: 'free' },
+        { name: 'Армейский Ящик', price: 1.50, free: false, icon: '🪖', cat: 'cheap' },
+        { name: 'Уличный Боец', price: 2.20, free: false, icon: '🛹', cat: 'cheap' },
+        { name: 'Ночной Дозор', price: 3.00, free: false, icon: '🌙', cat: 'cheap' },
+        { name: 'Токсичная Зона', price: 4.50, free: false, icon: '☣️', cat: 'cheap' },
+        { name: 'Пустынный Ветер', price: 5.50, free: false, icon: '🏜️', cat: 'cheap' },
+        { name: 'Холодная Сталь', price: 7.00, free: false, icon: '❄️', cat: 'cheap' },
+        { name: 'Неоновый Токио', price: 9.50, free: false, icon: '🏮', cat: 'cheap' },
+        { name: 'Кибер-Удар', price: 12.00, free: false, icon: '🤖', cat: 'mid' },
+        { name: 'Хрома Премиум', price: 15.00, free: false, icon: '🌈', cat: 'mid' },
+        { name: 'Гамма Импульс', price: 18.50, free: false, icon: '⚡', cat: 'mid' },
+        { name: 'Операция Феникс', price: 22.00, free: false, icon: '🔥', cat: 'mid' },
+        { name: 'Призрачный След', price: 26.00, free: false, icon: '👻', cat: 'mid' },
+        { name: 'Кровавый Закат', price: 32.00, free: false, icon: '🌅', cat: 'mid' },
+        { name: 'Глубокий Космос', price: 38.00, free: false, icon: '🚀', cat: 'mid' },
+        { name: 'Хищник', price: 45.00, free: false, icon: '🦖', cat: 'mid' },
+        { name: 'Азимов Коллекция', price: 55.00, free: false, icon: '🧡', cat: 'mid' },
+        { name: 'Снайперский Арсенал', price: 68.00, free: false, icon: '🎯', cat: 'mid' },
+        { name: 'Тайное Оружие', price: 85.00, free: false, icon: '🕵️', cat: 'vip' },
+        { name: 'Золотой Слиток', price: 110.00, free: false, icon: '🏆', cat: 'vip' },
+        { name: 'Драконий Огонь', price: 140.00, free: false, icon: '🐉', cat: 'vip' },
+        { name: 'Королевский Двор', price: 175.00, free: false, icon: '👑', cat: 'vip' },
+        { name: 'Перчаточный Кейс', price: 210.00, free: false, icon: '🧤', cat: 'vip' },
+        { name: 'Ножевой Беспредел', price: 260.00, free: false, icon: '🗡️', cat: 'vip' },
+        { name: 'Миллионер', price: 320.00, free: false, icon: '💎', cat: 'vip' },
+        { name: 'Олигарх', price: 400.00, free: false, icon: '💰', cat: 'vip' },
+        { name: 'Мажор Легенда', price: 500.00, free: false, icon: '🌟', cat: 'vip' },
+        { name: 'Абсолютный Джекпот', price: 750.00, free: false, icon: '👑', cat: 'vip' }
+    ];
 
-  function processAndCompressImage(file) {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (event) => {
-        const img = new Image();
-        img.src = event.target.result;
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 600;
-          const scaleSize = MAX_WIDTH / img.width;
-          canvas.width = MAX_WIDTH;
-          canvas.height = img.height * scaleSize;
-
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.7));
-        };
-      };
-    });
-  }
-
-  function formatPhoneForWa(phone) {
-    let clean = phone.replace(/\D/g, '');
-    if (clean.startsWith('0')) {
-      clean = '996' + clean.slice(1);
-    }
-    return clean;
-  }
-
-  if (productForm) {
-    productForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-
-      if (!checkCooldown()) return;
-
-      if (!db) {
-        alert("Ошибка подключения к Firebase!");
-        return;
-      }
-
-      const isNegotiable = negotiableCheckbox ? negotiableCheckbox.checked : false;
-      const priceVal = priceInput ? priceInput.value.trim() : '';
-
-      if (!isNegotiable && !priceVal) {
-        alert("Укажите цену товара или отметьте 'Договорная / Обмен'");
-        return;
-      }
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Публикация...';
-
-      const title = document.getElementById('titleInput').value.trim();
-      const category = document.getElementById('categorySelect').value;
-      const floor = document.getElementById('floorSelect').value;
-      const place = document.getElementById('placeInput').value.trim();
-      const condition = document.getElementById('conditionSelect').value;
-      const phone = document.getElementById('phoneInput').value.trim();
-      const imageFile = document.getElementById('imageInput').files[0];
-
-      let displayPrice = isNegotiable ? 'Договорная / Обмен' : `${priceVal} сом`;
-
-      try {
-        let imageUrl = '';
-        if (imageFile) {
-          imageUrl = await processAndCompressImage(imageFile);
+    caseTemplates.forEach((tpl, idx) => {
+        const items = [];
+        const scale = tpl.free ? 0.25 : (tpl.price / 8.0);
+        for (let i = 0; i < 16; i++) {
+            const sourceSkin = ALL_SKINS[(idx * 13 + i * 25) % ALL_SKINS.length];
+            const adjustedPrice = Math.max(0.05, Number((sourceSkin.basePrice * scale).toFixed(2)));
+            items.push({
+                ...sourceSkin,
+                uid: `${idx}_${i}`,
+                price: adjustedPrice
+            });
         }
 
-        await db.collection('products').add({
-          title,
-          category,
-          price: displayPrice,
-          floor,
-          place,
-          condition,
-          phone,
-          imageUrl,
-          ownerToken: userToken,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        items.sort((a, b) => a.price - b.price);
+        const maxPrice = items[items.length - 1].price;
+        let totalWeight = 0;
+
+        // Пониженный показатель степени (0.76) повышает шансы на редкие и дорогие скины
+        items.forEach(item => {
+            const inverseFactor = Math.pow(maxPrice / item.price, 0.76);
+            item.weight = Math.max(2, Math.round(inverseFactor * 12));
+            totalWeight += item.weight;
         });
 
-        lastPostTime = Date.now();
-        productForm.reset();
-        if (priceInput) priceInput.disabled = false;
-        closeModal();
-        showNotification('✅ Товар успешно выставлен!');
-      } catch (error) {
-        console.error("Ошибка сохранения:", error);
-        alert("Ошибка при выкладывании товара.");
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Опубликовать';
-      }
-    });
-  }
-
-  // Функция для удаления товара
-  window.deleteProduct = async (docId) => {
-    if (confirm("Вы уверены, что хотите снять этот товар с продажи?")) {
-      try {
-        await db.collection('products').doc(docId).delete();
-        showNotification('🗑 Товар снят с продажи!');
-      } catch (err) {
-        console.error("Ошибка при удалении:", err);
-        alert("Не удалось удалить товар.");
-      }
-    }
-  };
-
-  function filterAndRender() {
-    const query = searchInput ? searchInput.value.toLowerCase() : '';
-    const selectedCat = categoryFilter ? categoryFilter.value : 'all';
-
-    const filtered = allProducts.filter(item => {
-      const matchesSearch = (item.title && item.title.toLowerCase().includes(query)) ||
-                            (item.place && item.place.toLowerCase().includes(query)) ||
-                            (item.price && item.price.toLowerCase().includes(query));
-      
-      let matchesCat = false;
-      if (selectedCat === 'all') {
-        matchesCat = true;
-      } else if (selectedCat === 'my') {
-        matchesCat = item.ownerToken === userToken;
-      } else {
-        matchesCat = item.category === selectedCat;
-      }
-
-      return matchesSearch && matchesCat;
-    });
-
-    renderProducts(filtered);
-  }
-
-  function renderProducts(items) {
-    productsGrid.innerHTML = '';
-    if (items.length === 0) {
-      productsGrid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; opacity: 0.7;">Товары не найдены.</p>';
-      return;
-    }
-
-    items.forEach((item) => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      
-      const imgHtml = item.imageUrl 
-        ? `<img src="${escapeHtml(item.imageUrl)}" class="card-img" alt="Фото товара">`
-        : `<div class="card-img" style="display:flex;align-items:center;justify-content:center;opacity:0.5;">Без фото</div>`;
-
-      const waPhone = formatPhoneForWa(item.phone);
-      const waMsg = encodeURIComponent(`Здравствуйте! Меня заинтересовал товар "${item.title}" (${item.price}) в бутике ${item.place}.`);
-
-      const isMyProduct = item.ownerToken === userToken;
-      const deleteBtnHtml = isMyProduct && item.id
-        ? `<button onclick="deleteProduct('${item.id}')" class="btn-delete">🗑 Снять с продажи</button>`
-        : '';
-
-      card.innerHTML = `
-        ${imgHtml}
-        <div class="card-price">${escapeHtml(item.price || 'Договорная')}</div>
-        <h3>${escapeHtml(item.title)}</h3>
-        <div class="card-info">
-          <div class="badges">
-            <span class="badge badge-cat">${escapeHtml(item.category || 'Общее')}</span>
-            <span class="badge">${escapeHtml(item.condition)}</span>
-          </div>
-          <p><strong>Этаж:</strong> ${escapeHtml(item.floor)}</p>
-          <p><strong>Бутик / Место:</strong> ${escapeHtml(item.place)}</p>
-        </div>
-        <div class="contact-btns">
-          <a href="tel:${escapeHtml(item.phone)}" class="phone-btn">📞 Звонок</a>
-          <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" class="wa-btn">💬 WhatsApp</a>
-        </div>
-        ${deleteBtnHtml}
-      `;
-      productsGrid.appendChild(card);
-    });
-  }
-
-  if (db && productsGrid) {
-    db.collection('products')
-      .onSnapshot((snapshot) => {
-        allProducts = [];
-        snapshot.forEach((doc) => {
-          allProducts.push({
-            id: doc.id,
-            ...doc.data()
-          });
+        items.forEach(item => {
+            item.chance = ((item.weight / totalWeight) * 100).toFixed(2);
         });
-        filterAndRender();
-      }, (err) => {
-        console.error("Ошибка чтения данных:", err);
-      });
-  }
 
-  if (searchInput) searchInput.addEventListener('input', filterAndRender);
-  if (categoryFilter) categoryFilter.addEventListener('change', filterAndRender);
-
-  function escapeHtml(text) {
-    return String(text || '').replace(/[&<>"']/g, function(m) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+        ALL_CASES.push({
+            id: idx + 1,
+            ...tpl,
+            items,
+            totalWeight
+        });
     });
-  }
+}
+let state = {
+    balance: 100.00,
+    inventory: [],
+    activeCase: null,
+    multiplier: 1,
+    isSpinning: false,
+    lastWonItems: []
+};
+
+function loadState() {
+    const saved = localStorage.getItem('caseit_save_v2');
+    if (saved) {
+        try {
+            const parsed = JSON.parse(saved);
+            state.balance = typeof parsed.balance === 'number' ? parsed.balance : 100.00;
+            state.inventory = Array.isArray(parsed.inventory) ? parsed.inventory : [];
+        } catch (e) {}
+    }
+}
+
+function saveState() {
+    localStorage.setItem('caseit_save_v2', JSON.stringify({
+        balance: state.balance,
+        inventory: state.inventory
+    }));
+    updateWalletUI();
+}
+
+function formatMoney(val) {
+    return '$' + val.toFixed(2);
+}
+
+function showToast(msg) {
+    const container = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+}
+
+function updateWalletUI() {
+    document.getElementById('user-balance').textContent = formatMoney(state.balance);
+    document.getElementById('inv-count-badge').textContent = state.inventory.length;
+    document.getElementById('btn-topup-free').textContent = '🎁 Бесплатные кейсы';
+}
+
+function switchTab(tabName) {
+    if (state.isSpinning || upgState.isUpgrading) {
+        showToast('Дождитесь окончания текущей анимации!');
+        return;
+    }
+    document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+    });
+    document.querySelectorAll('.tab-section').forEach(s => {
+        s.classList.toggle('active', s.id === 'tab-' + tabName);
+    });
+    if (tabName === 'inventory') renderInventory();
+    if (tabName === 'upgrader') initUpgraderTab();
+}
+
+function renderCases(filter = 'all') {
+    const grid = document.getElementById('cases-grid');
+    grid.innerHTML = '';
+
+    const filtered = ALL_CASES.filter(c => filter === 'all' ? true : c.cat === filter);
+
+    filtered.forEach(c => {
+        const card = document.createElement('div');
+        card.className = `case-card ${c.free ? 'free-case' : ''}`;
+        card.onclick = () => openCaseModal(c.id);
+
+        card.innerHTML = `
+            ${c.free ? '<span class="case-badge-free">ВСЕГДА БЕСПЛАТНО</span>' : ''}
+            <div class="case-visual">${c.icon}</div>
+            <div class="case-name">${c.name}</div>
+            <div class="case-price-btn">${c.free ? 'Открыть бесплатно' : formatMoney(c.price)}</div>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+function filterCases(cat, btnEl) {
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    renderCases(cat);
+}
+
+function openFreeCasesFilter() {
+    switchTab('cases');
+    const freePill = document.querySelector('.pill-free');
+    filterCases('free', freePill);
+}
+function rollWeightedItem(caseObj) {
+    let rand = Math.random() * caseObj.totalWeight;
+    for (const item of caseObj.items) {
+        if (rand < item.weight) return item;
+        rand -= item.weight;
+    }
+    return caseObj.items[0];
+}
+
+function openCaseModal(caseId) {
+    const caseObj = ALL_CASES.find(c => c.id === caseId);
+    if (!caseObj) return;
+
+    state.activeCase = caseObj;
+    state.multiplier = 1;
+    state.isSpinning = false;
+
+    document.getElementById('modal-case-icon').textContent = caseObj.icon;
+    document.getElementById('modal-case-title').textContent = caseObj.name;
+    document.getElementById('modal-case-tag').textContent = caseObj.free
+        ? 'Бесплатный кейс — доступен всегда!'
+        : `Стоимость 1 шт: ${formatMoney(caseObj.price)}`;
+
+    document.querySelectorAll('.mult-btn').forEach(btn => {
+        const count = Number(btn.dataset.count);
+        btn.classList.toggle('active', count === 1);
+        btn.disabled = false;
+    });
+
+    renderCaseContents(caseObj);
+    resetModalToSpin();
+    document.getElementById('case-modal').classList.add('open');
+}
+
+function closeCaseModal() {
+    if (state.isSpinning) {
+        showToast('Дождитесь окончания прокрутки рулетки!');
+        return;
+    }
+    document.getElementById('case-modal').classList.remove('open');
+}
+
+function setMultiplier(count) {
+    if (state.isSpinning) return;
+    state.multiplier = count;
+    document.querySelectorAll('.mult-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.count) === count);
+    });
+    resetModalToSpin();
+}
+
+function resetModalToSpin() {
+    document.getElementById('win-panel').classList.add('hidden');
+    document.getElementById('spin-controls').classList.remove('hidden');
+
+    const total = state.activeCase.price * state.multiplier;
+    document.getElementById('spin-total-price').textContent = state.activeCase.free
+        ? 'БЕСПЛАТНО'
+        : formatMoney(total);
+
+    buildRouletteLanes(state.multiplier);
+}
+
+function buildRouletteLanes(count) {
+    const wrapper = document.getElementById('roulettes-wrapper');
+    wrapper.innerHTML = '';
+
+    for (let i = 0; i < count; i++) {
+        const lane = document.createElement('div');
+        lane.className = 'roulette-lane';
+
+        const pointer = document.createElement('div');
+        pointer.className = 'roulette-pointer';
+
+        const strip = document.createElement('div');
+        strip.className = 'roulette-strip';
+        strip.id = `roulette-strip-${i}`;
+
+        for (let j = 0; j < 45; j++) {
+            const rndSkin = state.activeCase.items[Math.floor(Math.random() * state.activeCase.items.length)];
+            strip.appendChild(createRouletteCard(rndSkin));
+        }
+
+        lane.appendChild(pointer);
+        lane.appendChild(strip);
+        wrapper.appendChild(lane);
+    }
+}
+
+function createRouletteCard(skin) {
+    const card = document.createElement('div');
+    card.className = 'roulette-card';
+    card.style.borderBottomColor = skin.rarity.color;
+    card.innerHTML = `
+        ${skin.svg}
+        <div class="roulette-card-title">${skin.name}</div>
+        <div class="roulette-card-price">${formatMoney(skin.price)}</div>
+    `;
+    return card;
+}
+function startSpin() {
+    if (state.isSpinning || !state.activeCase) return;
+
+    const caseObj = state.activeCase;
+    const totalCost = caseObj.price * state.multiplier;
+
+    if (!caseObj.free) {
+        if (state.balance < totalCost - 0.001) {
+            showToast('Недостаточно средств! Продайте скины или откройте бесплатный кейс.');
+            return;
+        }
+        state.balance = Math.max(0, Number((state.balance - totalCost).toFixed(2)));
+        saveState();
+    }
+
+    state.isSpinning = true;
+    state.lastWonItems = [];
+    document.getElementById('btn-start-spin').disabled = true;
+
+    const isFast = document.getElementById('fast-spin-checkbox').checked;
+    const duration = isFast ? 1200 : 4200;
+    const winIndex = 36;
+    const cardFullWidth = 158;
+
+    for (let i = 0; i < state.multiplier; i++) {
+        const wonSkin = rollWeightedItem(caseObj);
+        state.lastWonItems.push({
+            ...wonSkin,
+            instanceId: Date.now() + '_' + i + '_' + Math.random().toString(36).substring(2, 6)
+        });
+
+        const strip = document.getElementById(`roulette-strip-${i}`);
+        strip.innerHTML = '';
+        strip.style.transition = 'none';
+        strip.style.transform = 'translateX(0px)';
+
+        for (let j = 0; j < 44; j++) {
+            const skinForSlot = (j === winIndex)
+                ? wonSkin
+                : caseObj.items[Math.floor(Math.random() * caseObj.items.length)];
+            const cardEl = createRouletteCard(skinForSlot);
+            if (j === winIndex) cardEl.dataset.winner = 'true';
+            strip.appendChild(cardEl);
+        }
+
+        const laneWidth = strip.parentElement.offsetWidth;
+        const randomOffset = Math.floor(Math.random() * 60) - 30;
+        const targetX = (winIndex * cardFullWidth) + (cardFullWidth / 2) - (laneWidth / 2) + randomOffset;
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                strip.style.transition = `transform ${duration}ms cubic-bezier(0.12, 0.85, 0.22, 1)`;
+                strip.style.transform = `translateX(-${targetX}px)`;
+            });
+        });
+    }
+
+    setTimeout(() => {
+        state.isSpinning = false;
+        document.getElementById('btn-start-spin').disabled = false;
+
+        document.querySelectorAll('[data-winner="true"]').forEach(el => {
+            el.classList.add('winner-highlight');
+        });
+
+        state.lastWonItems.forEach(item => {
+            state.inventory.unshift(item);
+            pushLiveDrop(item, 'Вы');
+        });
+        saveState();
+        showWinPanel();
+    }, duration + 150);
+}
+
+function showWinPanel() {
+    document.getElementById('spin-controls').classList.add('hidden');
+    const winPanel = document.getElementById('win-panel');
+    const grid = document.getElementById('won-items-grid');
+    grid.innerHTML = '';
+
+    let sum = 0;
+    state.lastWonItems.forEach(item => {
+        sum += item.price;
+        const card = document.createElement('div');
+        card.className = 'won-item-card';
+        card.style.borderBottomColor = item.rarity.color;
+        card.innerHTML = `
+            ${item.svg}
+            <div class="skin-name">${item.name}</div>
+            <div class="skin-price">${formatMoney(item.price)}</div>
+        `;
+        grid.appendChild(card);
+    });
+
+    document.getElementById('btn-sell-won').textContent = `Продать всё за ${formatMoney(sum)}`;
+    winPanel.classList.remove('hidden');
+}
+
+function keepWonItems() {
+    showToast(`Добавлено в инвентарь: ${state.lastWonItems.length} шт.`);
+    resetModalToSpin();
+}
+
+function sellWonItems() {
+    let earned = 0;
+    const idsToSell = new Set(state.lastWonItems.map(i => i.instanceId));
+    state.inventory = state.inventory.filter(item => {
+        if (idsToSell.has(item.instanceId)) {
+            earned += item.price;
+            return false;
+        }
+        return true;
+    });
+    state.balance = Number((state.balance + earned).toFixed(2));
+    saveState();
+    showToast(`Продано на сумму ${formatMoney(earned)}!`);
+    resetModalToSpin();
+}
+
+function renderCaseContents(caseObj) {
+    const grid = document.getElementById('case-contents-grid');
+    grid.innerHTML = '';
+
+    [...caseObj.items].reverse().forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'skin-card';
+        card.style.borderBottomColor = item.rarity.color;
+        card.innerHTML = `
+            <span class="skin-chance">${item.chance}%</span>
+            <div class="skin-svg-box">${item.svg}</div>
+            <div class="skin-name">${item.name}</div>
+            <div class="skin-footer">
+                <span class="skin-price">${formatMoney(item.price)}</span>
+                <span style="font-size:10px;color:${item.rarity.color}">${item.rarity.name}</span>
+            </div>
+        `;
+        grid.appendChild(card);
+    });
+}
+function renderInventory() {
+    const grid = document.getElementById('inventory-grid');
+    const empty = document.getElementById('inventory-empty');
+    const totalEl = document.getElementById('inv-total-value');
+    const sellAllBtn = document.getElementById('btn-sell-all');
+    const sellAllAmt = document.getElementById('sell-all-amount');
+
+    grid.innerHTML = '';
+    if (state.inventory.length === 0) {
+        empty.classList.remove('hidden');
+        totalEl.textContent = '$0.00';
+        sellAllAmt.textContent = '$0.00';
+        sellAllBtn.disabled = true;
+        return;
+    }
+
+    empty.classList.add('hidden');
+    sellAllBtn.disabled = false;
+    let total = 0;
+
+    state.inventory.forEach(item => {
+        total += item.price;
+        const card = document.createElement('div');
+        card.className = 'skin-card';
+        card.style.borderBottomColor = item.rarity.color;
+        card.innerHTML = `
+            <div class="skin-svg-box">${item.svg}</div>
+            <div class="skin-name">${item.name}</div>
+            <div class="skin-footer">
+                <span class="skin-price">${formatMoney(item.price)}</span>
+                <button class="btn-sell-single" onclick="sellSingleItem('${item.instanceId}')">Продать</button>
+            </div>
+        `;
+        grid.appendChild(card);
+    });
+
+    totalEl.textContent = formatMoney(total);
+    sellAllAmt.textContent = formatMoney(total);
+}
+
+function sellSingleItem(instanceId) {
+    const idx = state.inventory.findIndex(i => i.instanceId === instanceId);
+    if (idx === -1) return;
+    const [sold] = state.inventory.splice(idx, 1);
+    state.balance = Number((state.balance + sold.price).toFixed(2));
+    saveState();
+    renderInventory();
+    showToast(`Продано: ${sold.name} (+${formatMoney(sold.price)})`);
+}
+
+function sellAllItems() {
+    if (state.inventory.length === 0) return;
+    const total = state.inventory.reduce((acc, item) => acc + item.price, 0);
+    state.inventory = [];
+    state.balance = Number((state.balance + total).toFixed(2));
+    saveState();
+    renderInventory();
+    showToast(`Весь инвентарь продан за ${formatMoney(total)}!`);
+}
+
+// === РАЗДЕЛ АПГРЕЙДЕРА ===
+let upgState = {
+    mode: 'skins', // 'skins' или 'balance'
+    selectedIds: [],
+    balanceBet: 0,
+    targetSkin: null,
+    isUpgrading: false
+};
+
+function initUpgraderTab() {
+    const slider = document.getElementById('upg-bal-slider');
+    slider.max = state.balance.toFixed(2);
+    if (upgState.balanceBet > state.balance) {
+        upgState.balanceBet = state.balance;
+    }
+    slider.value = upgState.balanceBet;
+    renderUpgradeArena();
+    renderUpgradeMyInventory();
+    renderUpgradeTargetPool();
+}
+
+function setUpgradeMode(mode) {
+    if (upgState.isUpgrading) return;
+    upgState.mode = mode;
+
+    document.getElementById('mode-btn-skins').classList.toggle('active', mode === 'skins');
+    document.getElementById('mode-btn-balance').classList.toggle('active', mode === 'balance');
+
+    document.getElementById('upg-selected-slots').classList.toggle('hidden', mode !== 'skins');
+    document.getElementById('upg-balance-box').classList.toggle('hidden', mode !== 'balance');
+
+    if (mode === 'balance') {
+        const slider = document.getElementById('upg-bal-slider');
+        slider.max = state.balance.toFixed(2);
+        if (upgState.balanceBet === 0 && state.balance > 0) {
+            upgState.balanceBet = Number((state.balance * 0.25).toFixed(2));
+        }
+        slider.value = upgState.balanceBet;
+    }
+    renderUpgradeArena();
+    renderUpgradeTargetPool();
+}
+
+function onUpgradeBalanceSlide(val) {
+    if (upgState.isUpgrading) return;
+    upgState.balanceBet = Number(parseFloat(val).toFixed(2));
+    renderUpgradeArena();
+    renderUpgradeTargetPool();
+}
+
+function setUpgradeBalancePercent(pct) {
+    if (upgState.isUpgrading) return;
+    upgState.balanceBet = Number(((state.balance * pct) / 100).toFixed(2));
+    const slider = document.getElementById('upg-bal-slider');
+    slider.max = state.balance.toFixed(2);
+    slider.value = upgState.balanceBet;
+    renderUpgradeArena();
+    renderUpgradeTargetPool();
+}
+
+function getUpgradeInputSum() {
+    if (upgState.mode === 'balance') return upgState.balanceBet;
+    return upgState.selectedIds.reduce((sum, id) => {
+        const item = state.inventory.find(x => x.instanceId === id);
+        return sum + (item ? item.price : 0);
+    }, 0);
+}
+
+function calculateUpgradeChance(inputSum, targetPrice) {
+    if (inputSum <= 0 || !targetPrice || targetPrice <= inputSum) return 0;
+    const raw = (inputSum / targetPrice) * 92;
+    return Math.min(85, Math.max(1, Number(raw.toFixed(1))));
+}
+function renderUpgradeArena() {
+    const inputSum = getUpgradeInputSum();
+    document.getElementById('upg-input-sum').textContent = formatMoney(inputSum);
+
+    // Отрисовка 5 слотов слева
+    const slotsEl = document.getElementById('upg-selected-slots');
+    slotsEl.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+        const id = upgState.selectedIds[i];
+        const item = state.inventory.find(x => x.instanceId === id);
+        const cell = document.createElement('div');
+        if (item) {
+            cell.className = 'upg-slot-cell filled';
+            cell.style.borderColor = item.rarity.color;
+            cell.onclick = () => toggleUpgradeItem(item.instanceId);
+            cell.innerHTML = `${item.svg}<span class="upg-slot-price">${formatMoney(item.price)}</span>`;
+        } else {
+            cell.className = 'upg-slot-cell';
+            cell.innerHTML = `<span style="color:#3a4259;font-size:18px;">+</span>`;
+        }
+        slotsEl.appendChild(cell);
+    }
+
+    document.getElementById('upg-bal-val').textContent = formatMoney(upgState.balanceBet);
+    document.getElementById('upg-slot-counter').textContent = upgState.mode === 'skins'
+        ? `Выбрано: ${upgState.selectedIds.length}/5`
+        : `Доступно: ${formatMoney(state.balance)}`;
+
+    // Отрисовка целевого скина справа
+    const targetBox = document.getElementById('upg-target-display');
+    const targetPriceEl = document.getElementById('upg-target-price');
+    if (upgState.targetSkin) {
+        targetPriceEl.textContent = formatMoney(upgState.targetSkin.basePrice);
+        targetBox.innerHTML = `
+            ${upgState.targetSkin.svg}
+            <div style="font-weight:800;font-size:14px;color:${upgState.targetSkin.rarity.color}">${upgState.targetSkin.name}</div>
+            <div style="font-size:11px;color:#8b95b0;margin-top:4px;">${upgState.targetSkin.rarity.name}</div>
+        `;
+    } else {
+        targetPriceEl.textContent = '$0.00';
+        targetBox.innerHTML = `<div class="upg-empty-target">Выберите желаемый скин в списке справа внизу</div>`;
+    }
+
+    // Обновление кругового спидометра шанса
+    const chance = upgState.targetSkin ? calculateUpgradeChance(inputSum, upgState.targetSkin.basePrice) : 0;
+    const circumference = 615.75;
+    const offset = circumference - (chance / 100) * circumference;
+
+    document.getElementById('upg-chance-arc').style.strokeDashoffset = offset;
+    document.getElementById('upg-chance-text').textContent = chance.toFixed(1) + '%';
+
+    const labelEl = document.getElementById('upg-chance-label');
+    const goBtn = document.getElementById('btn-start-upgrade');
+
+    if (chance <= 0) {
+        labelEl.textContent = inputSum <= 0 ? 'Выберите ставку' : 'Цель должна быть дороже';
+        goBtn.disabled = true;
+    } else {
+        labelEl.textContent = chance >= 60 ? 'Очень высокий шанс' : (chance >= 30 ? 'Средний шанс' : 'Низкий шанс');
+        goBtn.disabled = upgState.isUpgrading;
+    }
+}
+
+function renderUpgradeMyInventory() {
+    const grid = document.getElementById('upg-my-inventory');
+    grid.innerHTML = '';
+
+    if (state.inventory.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#8b95b0;padding:30px;font-size:13px;">В инвентаре пока нет скинов</div>`;
+        return;
+    }
+
+    state.inventory.forEach(item => {
+        const isSel = upgState.selectedIds.includes(item.instanceId);
+        const card = document.createElement('div');
+        card.className = `upg-mini-card ${isSel ? 'selected' : ''}`;
+        card.style.borderBottomColor = item.rarity.color;
+        card.onclick = () => toggleUpgradeItem(item.instanceId);
+        card.innerHTML = `
+            <div class="upg-mini-price">${formatMoney(item.price)}</div>
+            ${item.svg}
+            <div class="upg-mini-name">${item.name}</div>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+function renderUpgradeTargetPool() {
+    const grid = document.getElementById('upg-target-pool');
+    grid.innerHTML = '';
+
+    const inputSum = getUpgradeInputSum();
+    const rarityFilter = document.getElementById('upg-rarity-filter').value;
+    const sortOrder = document.getElementById('upg-price-sort').value;
+    const query = document.getElementById('upg-search-input').value.trim().toLowerCase();
+
+    let list = ALL_SKINS.filter(s => {
+        if (s.basePrice <= Math.max(0.4, inputSum)) return false;
+        if (rarityFilter !== 'all' && s.rarity.id !== rarityFilter) return false;
+        if (query && !s.name.toLowerCase().includes(query)) return false;
+        return true;
+    });
+
+    list.sort((a, b) => sortOrder === 'asc' ? a.basePrice - b.basePrice : b.basePrice - a.basePrice);
+
+    list.slice(0, 72).forEach(skin => {
+        const isTarget = upgState.targetSkin && upgState.targetSkin.id === skin.id;
+        const card = document.createElement('div');
+        card.className = `upg-mini-card ${isTarget ? 'selected' : ''}`;
+        card.style.borderBottomColor = skin.rarity.color;
+        card.onclick = () => {
+            if (upgState.isUpgrading) return;
+            upgState.targetSkin = skin;
+            renderUpgradeArena();
+            renderUpgradeTargetPool();
+        };
+        card.innerHTML = `
+            <div class="upg-mini-price">${formatMoney(skin.basePrice)}</div>
+            ${skin.svg}
+            <div class="upg-mini-name">${skin.name}</div>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+function toggleUpgradeItem(instanceId) {
+    if (upgState.isUpgrading) return;
+    if (upgState.mode !== 'skins') setUpgradeMode('skins');
+
+    const idx = upgState.selectedIds.indexOf(instanceId);
+    if (idx > -1) {
+        upgState.selectedIds.splice(idx, 1);
+    } else {
+        if (upgState.selectedIds.length >= 5) {
+            showToast('Можно выбрать максимум 5 скинов!');
+            return;
+        }
+        upgState.selectedIds.push(instanceId);
+    }
+    renderUpgradeArena();
+    renderUpgradeMyInventory();
+    renderUpgradeTargetPool();
+}
+
+function clearUpgradeSelection() {
+    if (upgState.isUpgrading) return;
+    upgState.selectedIds = [];
+    upgState.balanceBet = 0;
+    document.getElementById('upg-bal-slider').value = 0;
+    renderUpgradeArena();
+    renderUpgradeMyInventory();
+    renderUpgradeTargetPool();
+}
+
+function clearUpgradeTarget() {
+    if (upgState.isUpgrading) return;
+    upgState.targetSkin = null;
+    renderUpgradeArena();
+    renderUpgradeTargetPool();
+}
+
+function selectUpgradeByMult(mult) {
+    if (upgState.isUpgrading) return;
+    const inputSum = getUpgradeInputSum();
+    if (inputSum <= 0) {
+        showToast('Сначала выберите скины или укажите сумму с баланса!');
+        return;
+    }
+    const desiredPrice = inputSum * mult;
+    const candidates = [...ALL_SKINS].filter(s => s.basePrice >= desiredPrice).sort((a, b) => a.basePrice - b.basePrice);
+    if (candidates.length > 0) {
+        upgState.targetSkin = candidates[0];
+        renderUpgradeArena();
+        renderUpgradeTargetPool();
+    }
+}
+
+function selectUpgradeByChance(targetPct) {
+    if (upgState.isUpgrading) return;
+    const inputSum = getUpgradeInputSum();
+    if (inputSum <= 0) {
+        showToast('Сначала выберите скины или укажите сумму с баланса!');
+        return;
+    }
+    const desiredPrice = (inputSum * 92) / targetPct;
+    const candidates = [...ALL_SKINS]
+        .filter(s => s.basePrice > inputSum)
+        .sort((a, b) => Math.abs(a.basePrice - desiredPrice) - Math.abs(b.basePrice - desiredPrice));
+    if (candidates.length > 0) {
+        upgState.targetSkin = candidates[0];
+        renderUpgradeArena();
+        renderUpgradeTargetPool();
+    }
+}
+function startUpgrade() {
+    if (upgState.isUpgrading || !upgState.targetSkin) return;
+
+    const inputSum = getUpgradeInputSum();
+    const chance = calculateUpgradeChance(inputSum, upgState.targetSkin.basePrice);
+    if (chance <= 0) return;
+
+    if (upgState.mode === 'balance') {
+        if (state.balance < upgState.balanceBet - 0.001) {
+            showToast('Недостаточно средств на балансе!');
+            return;
+        }
+        state.balance = Math.max(0, Number((state.balance - upgState.balanceBet).toFixed(2)));
+        saveState();
+    }
+
+    const winAngleLimit = (chance / 100) * 360;
+    const roll = Math.random() * 100;
+    const isWin = roll <= chance;
+
+    const stopAngle = isWin
+        ? (Math.random() * (winAngleLimit - 4)) + 2
+        : winAngleLimit + (Math.random() * (360 - winAngleLimit - 4)) + 2;
+
+    const totalRotation = 360 * 6 + stopAngle;
+
+    upgState.isUpgrading = true;
+    document.getElementById('btn-start-upgrade').disabled = true;
+
+    const pointer = document.getElementById('upg-pointer-orbit');
+    pointer.style.transition = 'none';
+    pointer.style.transform = 'rotate(0deg)';
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            pointer.style.transition = 'transform 3.6s cubic-bezier(0.14, 0.86, 0.24, 1)';
+            pointer.style.transform = `rotate(${totalRotation}deg)`;
+        });
+    });
+
+    setTimeout(() => {
+        if (upgState.mode === 'skins') {
+            const usedSet = new Set(upgState.selectedIds);
+            state.inventory = state.inventory.filter(item => !usedSet.has(item.instanceId));
+            upgState.selectedIds = [];
+        } else {
+            upgState.balanceBet = Math.min(upgState.balanceBet, state.balance);
+            const slider = document.getElementById('upg-bal-slider');
+            slider.max = state.balance.toFixed(2);
+            slider.value = upgState.balanceBet;
+        }
+
+        if (isWin) {
+            const wonItem = {
+                ...upgState.targetSkin,
+                price: upgState.targetSkin.basePrice,
+                instanceId: Date.now() + '_upg_' + Math.random().toString(36).substring(2, 6)
+            };
+            state.inventory.unshift(wonItem);
+            pushLiveDrop(wonItem, 'Вы (Апгрейд)');
+            showToast(`🎉 Апгрейд успешен! Получен ${wonItem.name}`);
+        } else {
+            showToast('💥 Неудача! Ставка сгорела.');
+        }
+
+        upgState.isUpgrading = false;
+        saveState();
+        renderUpgradeArena();
+        renderUpgradeMyInventory();
+        renderUpgradeTargetPool();
+    }, 3750);
+}
+
+// Live-лента дропов
+const BOT_NAMES = ['S1mple_Fan', 'KiberKot', 'ShadowPlay', 'LuckyStrike', 'ProGamer', 'Viper99', 'GhostRider'];
+
+function pushLiveDrop(skin, userName) {
+    const track = document.getElementById('live-drop-track');
+    const el = document.createElement('div');
+    el.className = 'live-item';
+    el.style.borderBottomColor = skin.rarity.color;
+    el.innerHTML = `
+        ${skin.svg}
+        <div class="live-item-info">
+            <div class="live-item-name">${skin.name}</div>
+            <div class="live-item-user">${userName} • ${formatMoney(skin.price)}</div>
+        </div>
+    `;
+    track.prepend(el);
+    if (track.children.length > 14) {
+        track.lastElementChild.remove();
+    }
+}
+
+function startLiveFeed() {
+    for (let i = 0; i < 8; i++) {
+        const rndSkin = ALL_SKINS[Math.floor(Math.random() * ALL_SKINS.length)];
+        const rndBot = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+        pushLiveDrop(rndSkin, rndBot);
+    }
+    setInterval(() => {
+        const rndSkin = ALL_SKINS[Math.floor(Math.random() * ALL_SKINS.length)];
+        const rndBot = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+        pushLiveDrop(rndSkin, rndBot);
+    }, 3500);
+}
+
+// Запуск приложения
+document.addEventListener('DOMContentLoaded', () => {
+    initDatabase();
+    loadState();
+    updateWalletUI();
+    renderCases('all');
+    startLiveFeed();
 });

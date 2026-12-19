@@ -1,126 +1,275 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BeMarket — Берекет Гранд</title>
-  <link rel="stylesheet" href="style.css">
-  
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CASEit — Симулятор открытия кейсов и Апгрейд</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- Всплывающее уведомление -->
-  <div id="notification" class="notification hidden">✅ Товар успешно выставлен!</div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
 
-  <header class="navbar">
-    <div class="logo">BeMarket <span>Берекет Гранд</span></div>
-    <div class="controls">
-      <button id="openModalBtn" class="btn btn-primary">+ Выставить товар</button>
-      <button id="themeToggleBtn" class="btn btn-secondary">🌙 Тёмная тема</button>
+    <header class="header">
+        <div class="container header-inner">
+            <div class="logo" onclick="switchTab('cases')">
+                <span class="logo-icon">⚡</span>
+                <span class="logo-text">CASE<span class="accent">it</span></span>
+            </div>
+
+            <nav class="nav">
+                <button class="nav-btn active" data-tab="cases" onclick="switchTab('cases')">
+                    <span>Кейсы</span>
+                    <span class="badge" id="cases-count-badge">30</span>
+                </button>
+                <button class="nav-btn" data-tab="upgrader" onclick="switchTab('upgrader')">
+                    <span>🔥 Апгрейд</span>
+                </button>
+                <button class="nav-btn" data-tab="inventory" onclick="switchTab('inventory')">
+                    <span>Инвентарь</span>
+                    <span class="badge" id="inv-count-badge">0</span>
+                </button>
+            </nav>
+
+            <div class="wallet">
+                <div class="balance-box">
+                    <span class="balance-label">Баланс:</span>
+                    <span class="balance-value" id="user-balance">$100.00</span>
+                </div>
+                <button class="btn-free-bonus" id="btn-topup-free" onclick="openFreeCasesFilter()">
+                    🎁 Бесплатные кейсы
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="live-drop-bar">
+        <div class="live-tag">
+            <span class="pulse-dot"></span> LIVE ДРОП
+        </div>
+        <div class="live-track" id="live-drop-track"></div>
     </div>
-  </header>
 
-  <main class="container">
-    <div class="search-and-filter">
-      <input type="text" id="searchInput" placeholder="🔍 Поиск по названию, бутику или цене...">
-      <select id="categoryFilter">
-        <option value="all">Все категории</option>
-        <option value="my">👤 Только мои товары</option>
-        <option value="Одежда и обувь">Одежда и обувь</option>
-        <option value="Электроника">Электроника</option>
-        <option value="Аксессуары">Аксессуары</option>
-        <option value="Косметика">Косметика</option>
-        <option value="Товары для дома">Товары для дома</option>
-        <option value="Другое">Другое</option>
-      </select>
+    <main class="container main-content">
+        <!-- Секция кейсов -->
+        <section id="tab-cases" class="tab-section active">
+            <div class="section-header">
+                <div>
+                    <h1 class="page-title">Магазин кейсов</h1>
+                    <p class="page-subtitle">Бесплатные кейсы доступны всегда! Повышенный шанс на редкие скины</p>
+                </div>
+                <div class="filter-pills">
+                    <button class="pill active" onclick="filterCases('all', this)">Все (30)</button>
+                    <button class="pill pill-free" onclick="filterCases('free', this)">Бесплатные (Всегда)</button>
+                    <button class="pill" onclick="filterCases('cheap', this)">Бюджетные</button>
+                    <button class="pill" onclick="filterCases('mid', this)">Средние</button>
+                    <button class="pill" onclick="filterCases('vip', this)">Элитные</button>
+                </div>
+            </div>
+
+            <div class="cases-grid" id="cases-grid"></div>
+        </section>
+
+        <!-- Секция Апгрейдера -->
+        <section id="tab-upgrader" class="tab-section">
+            <div class="upgrader-arena">
+                <!-- Левый блок: Ставка (Скины или Баланс) -->
+                <div class="upg-panel">
+                    <div class="upg-panel-header">
+                        <div class="upg-mode-switch">
+                            <button class="upg-mode-btn active" id="mode-btn-skins" onclick="setUpgradeMode('skins')">🔫 СКИН</button>
+                            <button class="upg-mode-btn" id="mode-btn-balance" onclick="setUpgradeMode('balance')">💵 БАЛАНС</button>
+                        </div>
+                        <span class="upg-panel-sum" id="upg-input-sum">$0.00</span>
+                    </div>
+
+                    <!-- Режим выбора до 5 скинов -->
+                    <div class="upg-slots-grid" id="upg-selected-slots"></div>
+
+                    <!-- Режим ставки с баланса -->
+                    <div class="upg-balance-box hidden" id="upg-balance-box">
+                        <div class="upg-bal-top">
+                            <span>Сумма с баланса:</span>
+                            <strong class="text-green" id="upg-bal-val">$0.00</strong>
+                        </div>
+                        <input type="range" id="upg-bal-slider" min="0" max="100" step="0.5" value="0" oninput="onUpgradeBalanceSlide(this.value)">
+                        <div class="upg-bal-presets">
+                            <button onclick="setUpgradeBalancePercent(10)">10%</button>
+                            <button onclick="setUpgradeBalancePercent(25)">25%</button>
+                            <button onclick="setUpgradeBalancePercent(50)">50%</button>
+                            <button onclick="setUpgradeBalancePercent(100)">MAX</button>
+                        </div>
+                    </div>
+
+                    <div class="upg-panel-footer">
+                        <span id="upg-slot-counter">Выбрано: 0/5</span>
+                        <span class="upg-wire-dot"></span>
+                    </div>
+                </div>
+                <!-- Центральный спидометр шанса -->
+                <div class="upg-center">
+                    <div class="upg-wheel-box">
+                        <svg class="upg-wheel-svg" viewBox="0 0 240 240">
+                            <circle class="upg-track-bg" cx="120" cy="120" r="98"></circle>
+                            <circle class="upg-track-fill" id="upg-chance-arc" cx="120" cy="120" r="98" stroke-dasharray="615.75" stroke-dashoffset="615.75"></circle>
+                        </svg>
+                        <div class="upg-pointer-orbit" id="upg-pointer-orbit">
+                            <div class="upg-pointer-arrow">▼</div>
+                        </div>
+                        <div class="upg-center-info">
+                            <div class="upg-chance-val" id="upg-chance-text">0.0%</div>
+                            <div class="upg-chance-desc" id="upg-chance-label">Выберите ставку</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-spin upg-btn-go" id="btn-start-upgrade" onclick="startUpgrade()" disabled>
+                        Улучшить »
+                    </button>
+                </div>
+
+                <!-- Правый блок: Целевой скин -->
+                <div class="upg-panel">
+                    <div class="upg-panel-header">
+                        <div class="upg-quick-btns">
+                            <button class="upg-q-btn" onclick="selectUpgradeByMult(2)">2x</button>
+                            <button class="upg-q-btn" onclick="selectUpgradeByMult(5)">5x</button>
+                            <button class="upg-q-btn" onclick="selectUpgradeByMult(10)">10x</button>
+                            <button class="upg-q-btn" onclick="selectUpgradeByChance(30)">30%</button>
+                            <button class="upg-q-btn" onclick="selectUpgradeByChance(50)">50%</button>
+                            <button class="upg-q-btn" onclick="selectUpgradeByChance(70)">70%</button>
+                        </div>
+                        <button class="upg-reset-target" onclick="clearUpgradeTarget()" title="Сбросить цель">✕</button>
+                    </div>
+                    <div class="upg-target-display" id="upg-target-display">
+                        <div class="upg-empty-target">Выберите желаемый скин в списке справа внизу</div>
+                    </div>
+                    <div class="upg-panel-footer">
+                        <span class="upg-wire-dot"></span>
+                        <span class="text-green" id="upg-target-price">$0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Нижние две колонки выбора -->
+            <div class="upg-bottom-grids">
+                <div class="upg-list-box">
+                    <div class="upg-list-header">
+                        <h3>🎒 МОИ СКИНЫ</h3>
+                        <button class="upg-clear-btn" onclick="clearUpgradeSelection()">Отменить выбор ✕</button>
+                    </div>
+                    <div class="upg-items-grid" id="upg-my-inventory"></div>
+                </div>
+
+                <div class="upg-list-box">
+                    <div class="upg-list-header upg-target-controls">
+                        <h3>» ВЫ ПОЛУЧАЕТЕ</h3>
+                        <div class="upg-filters">
+                            <select id="upg-rarity-filter" onchange="renderUpgradeTargetPool()">
+                                <option value="all">Все редкости</option>
+                                <option value="milspec">Армейское</option>
+                                <option value="restricted">Запрещённое</option>
+                                <option value="classified">Засекреченное</option>
+                                <option value="covert">Тайное</option>
+                                <option value="gold">Эксклюзив</option>
+                            </select>
+                            <select id="upg-price-sort" onchange="renderUpgradeTargetPool()">
+                                <option value="asc">Сначала дешевле</option>
+                                <option value="desc">Сначала дороже</option>
+                            </select>
+                            <input type="text" id="upg-search-input" placeholder="Поиск..." oninput="renderUpgradeTargetPool()">
+                        </div>
+                    </div>
+                    <div class="upg-items-grid" id="upg-target-pool"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Секция инвентаря -->
+        <section id="tab-inventory" class="tab-section">
+            <div class="section-header">
+                <div>
+                    <h1 class="page-title">Мой инвентарь</h1>
+                    <p class="page-subtitle">Общая стоимость предметов: <strong id="inv-total-value" class="text-green">$0.00</strong></p>
+                </div>
+                <div class="inv-actions">
+                    <button class="btn btn-danger" id="btn-sell-all" onclick="sellAllItems()">
+                        Продать всё (<span id="sell-all-amount">$0.00</span>)
+                    </button>
+                </div>
+            </div>
+
+            <div class="inventory-grid" id="inventory-grid"></div>
+            <div class="empty-state" id="inventory-empty">
+                <div class="empty-icon">📦</div>
+                <h3>Инвентарь пуст</h3>
+                <p>Открой свой первый кейс, чтобы получить крутые скины!</p>
+                <button class="btn btn-primary" onclick="switchTab('cases')">Перейти к кейсам</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Модальное окно открытия кейса -->
+    <div class="modal-overlay" id="case-modal">
+        <div class="modal-window">
+            <button class="modal-close" onclick="closeCaseModal()">✕</button>
+            
+            <div class="modal-top-bar">
+                <div class="modal-case-info">
+                    <div class="modal-case-icon" id="modal-case-icon">📦</div>
+                    <div>
+                        <h2 id="modal-case-title">Название кейса</h2>
+                        <span class="modal-case-tag" id="modal-case-tag">Обычный</span>
+                    </div>
+                </div>
+
+                <div class="multiplier-selector">
+                    <span class="mult-label">Количество:</span>
+                    <div class="mult-buttons" id="mult-buttons">
+                        <button class="mult-btn active" data-count="1" onclick="setMultiplier(1)">1x</button>
+                        <button class="mult-btn" data-count="2" onclick="setMultiplier(2)">2x</button>
+                        <button class="mult-btn" data-count="3" onclick="setMultiplier(3)">3x</button>
+                        <button class="mult-btn" data-count="4" onclick="setMultiplier(4)">4x</button>
+                        <button class="mult-btn" data-count="5" onclick="setMultiplier(5)">5x</button>
+                        <button class="mult-btn" data-count="6" onclick="setMultiplier(6)">6x</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="roulettes-wrapper" id="roulettes-wrapper"></div>
+
+            <div class="spin-controls" id="spin-controls">
+                <label class="fast-spin-toggle">
+                    <input type="checkbox" id="fast-spin-checkbox">
+                    <span>⚡ Быстрое открытие</span>
+                </label>
+
+                <button class="btn btn-spin" id="btn-start-spin" onclick="startSpin()">
+                    Открыть за <span id="spin-total-price">$0.00</span>
+                </button>
+            </div>
+
+            <div class="win-panel hidden" id="win-panel">
+                <h3 class="win-title">🎉 Ваш выигрыш!</h3>
+                <div class="won-items-grid" id="won-items-grid"></div>
+                <div class="win-actions">
+                    <button class="btn btn-secondary" onclick="keepWonItems()">Забрать в инвентарь</button>
+                    <button class="btn btn-success" id="btn-sell-won" onclick="sellWonItems()">Продать всё за $0.00</button>
+                    <button class="btn btn-primary" onclick="resetModalToSpin()">Открыть ещё</button>
+                </div>
+            </div>
+
+            <div class="case-contents-section">
+                <h3 class="contents-title">Содержимое кейса и шансы выпадения</h3>
+                <div class="contents-grid" id="case-contents-grid"></div>
+            </div>
+        </div>
     </div>
 
-    <h2>Актуальные объявления</h2>
-    <div id="productsGrid" class="products-grid"></div>
-  </main>
+    <div class="toast-container" id="toast-container"></div>
 
-  <div id="modalOverlay" class="modal-overlay hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>Новое объявление</h3>
-        <button id="closeModalCross" class="close-btn">&times;</button>
-      </div>
-      
-      <form id="productForm">
-        <div class="form-group">
-          <label for="titleInput">Название товара</label>
-          <input type="text" id="titleInput" required placeholder="Например: Куртка зимняя">
-        </div>
-
-        <div class="form-group">
-          <label for="categorySelect">Категория</label>
-          <select id="categorySelect" required>
-            <option value="Одежда и обувь">Одежда и обувь</option>
-            <option value="Электроника">Электроника</option>
-            <option value="Аксессуары">Аксессуары</option>
-            <option value="Косметика">Косметика</option>
-            <option value="Товары для дома">Товары для дома</option>
-            <option value="Другое">Другое</option>
-          </select>
-        </div>
-
-        <!-- Поле цены -->
-        <div class="form-group">
-          <label for="priceInput">Цена (в сомах)</label>
-          <input type="number" id="priceInput" placeholder="Например: 1500" min="0">
-          <label class="checkbox-label">
-            <input type="checkbox" id="negotiableCheckbox"> Договорная / Обмен
-          </label>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label for="floorSelect">Этаж</label>
-            <select id="floorSelect" required>
-              <option value="0">0 этаж</option>
-              <option value="1">1 этаж</option>
-              <option value="2">2 этаж</option>
-              <option value="3">3 этаж</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="placeInput">№ места / Бутик</label>
-            <input type="text" id="placeInput" required placeholder="A-12">
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="conditionSelect">Состояние</label>
-          <select id="conditionSelect" required>
-            <option value="Новое (в упаковке)">Новое (в упаковке)</option>
-            <option value="Б/У (хорошое)">Б/У (хорошое)</option>
-            <option value="Б/У (плохое)">Б/У (плохое)</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="phoneInput">Номер телефона (WhatsApp)</label>
-          <input type="tel" id="phoneInput" required placeholder="0555123456">
-        </div>
-
-        <div class="form-group">
-          <label for="imageInput">Фотография товара</label>
-          <input type="file" id="imageInput" accept="image/*" required>
-        </div>
-
-        <div id="cooldownTimer" class="cooldown-msg hidden"></div>
-
-        <div class="modal-actions">
-          <button type="button" id="closeModalBtn" class="btn btn-cancel">Отмена</button>
-          <button type="submit" id="submitBtn" class="btn btn-primary">Опубликовать</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <script src="script.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>
