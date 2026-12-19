@@ -24,7 +24,7 @@
             <nav class="nav">
                 <button class="nav-btn active" data-tab="cases" onclick="switchTab('cases')">
                     <span>Кейсы</span>
-                    <span class="badge" id="cases-count-badge">30</span>
+                    <span class="badge" id="cases-count-badge">40</span>
                 </button>
                 <button class="nav-btn" data-tab="upgrader" onclick="switchTab('upgrader')">
                     <span>🔥 Апгрейд</span>
@@ -36,12 +36,22 @@
             </nav>
 
             <div class="wallet">
+                <button class="icon-btn" id="btn-sound-toggle" onclick="toggleSound()" title="Звуковые эффекты">🔊</button>
+                <button class="icon-btn" onclick="openPromoModal()" title="Ввести промокод">🎟️</button>
+
+                <div class="profile-chip" onclick="openProfileModal()" title="Открыть профиль и статистику">
+                    <div class="lvl-badge" id="user-level">LVL 1</div>
+                    <div class="xp-bar-wrap">
+                        <div class="xp-bar-fill" id="user-xp-bar" style="width: 0%;"></div>
+                    </div>
+                </div>
+
                 <div class="balance-box">
-                    <span class="balance-label">Баланс:</span>
                     <span class="balance-value" id="user-balance">$100.00</span>
                 </div>
+
                 <button class="btn-free-bonus" id="btn-topup-free" onclick="openFreeCasesFilter()">
-                    🎁 Бесплатные кейсы
+                    🎁 Бонус
                 </button>
             </div>
         </div>
@@ -60,10 +70,10 @@
             <div class="section-header">
                 <div>
                     <h1 class="page-title">Магазин кейсов</h1>
-                    <p class="page-subtitle">Бесплатные кейсы доступны всегда! Повышенный шанс на редкие скины</p>
+                    <p class="page-subtitle">Бесплатные кейсы доступны всегда! Повышенный шанс на редкие скины до $2000</p>
                 </div>
                 <div class="filter-pills">
-                    <button class="pill active" onclick="filterCases('all', this)">Все (30)</button>
+                    <button class="pill active" onclick="filterCases('all', this)">Все (40)</button>
                     <button class="pill pill-free" onclick="filterCases('free', this)">Бесплатные (Всегда)</button>
                     <button class="pill" onclick="filterCases('cheap', this)">Бюджетные</button>
                     <button class="pill" onclick="filterCases('mid', this)">Средние</button>
@@ -89,7 +99,6 @@
 
                     <!-- Режим выбора до 5 скинов -->
                     <div class="upg-slots-grid" id="upg-selected-slots"></div>
-
                     <!-- Режим ставки с баланса -->
                     <div class="upg-balance-box hidden" id="upg-balance-box">
                         <div class="upg-bal-top">
@@ -110,6 +119,7 @@
                         <span class="upg-wire-dot"></span>
                     </div>
                 </div>
+
                 <!-- Центральный спидометр шанса -->
                 <div class="upg-center">
                     <div class="upg-wheel-box">
@@ -264,6 +274,55 @@
             <div class="case-contents-section">
                 <h3 class="contents-title">Содержимое кейса и шансы выпадения</h3>
                 <div class="contents-grid" id="case-contents-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно Профиля и Статистики -->
+    <div class="modal-overlay" id="profile-modal">
+        <div class="modal-window profile-modal-box">
+            <button class="modal-close" onclick="closeSubModal('profile-modal')">✕</button>
+            <div class="profile-header">
+                <div class="profile-avatar">👑</div>
+                <div>
+                    <h2>Профиль игрока</h2>
+                    <p class="profile-lvl-text">Уровень <strong id="prof-lvl-num" class="text-green">1</strong> • Опыт: <span id="prof-xp-text">0 / 100 XP</span></p>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Открыто кейсов</span>
+                    <strong class="stat-val" id="stat-cases-opened">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Успешных апгрейдов</span>
+                    <strong class="stat-val text-green" id="stat-upgrades-won">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Самый дорогой дроп</span>
+                    <strong class="stat-val" id="stat-best-drop" style="color: var(--accent);">Нет</strong>
+                </div>
+            </div>
+
+            <div class="profile-footer">
+                <button class="btn btn-danger" onclick="resetFullProgress()">Сбросить весь прогресс</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно Промокодов -->
+    <div class="modal-overlay" id="promo-modal">
+        <div class="modal-window promo-modal-box">
+            <button class="modal-close" onclick="closeSubModal('promo-modal')">✕</button>
+            <h2 style="margin-bottom: 8px;">🎟️ Активация промокода</h2>
+            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 18px;">
+                Введи промокод для получения бонуса на баланс.<br>
+                <span style="font-size: 11px; opacity: 0.8;">Подсказка: попробуй <b>CASEIT</b>, <b>DAIWER</b> или <b>START</b></span>
+            </p>
+            <div class="promo-input-row">
+                <input type="text" id="promo-code-input" placeholder="ВВЕДИТЕ КОД..." maxlength="20">
+                <button class="btn btn-primary" onclick="redeemPromoCode()">Активировать</button>
             </div>
         </div>
     </div>
