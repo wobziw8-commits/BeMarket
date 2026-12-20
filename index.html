@@ -16,7 +16,7 @@
 
     <header class="header">
         <div class="container header-inner">
-            <div class="logo" onclick="switchTab('cases')">
+            <div class="logo" id="site-logo" ondblclick="triggerLogoSecret()" title="CASEit">
                 <span class="logo-icon">⚡</span>
                 <span class="logo-text">CASE<span class="accent">it</span></span>
             </div>
@@ -37,9 +37,12 @@
 
             <div class="wallet">
                 <button class="icon-btn" id="btn-sound-toggle" onclick="toggleSound()" title="Звуковые эффекты">🔊</button>
+                <button class="icon-btn mail-btn" onclick="openMailModal()" title="Почта и переводы по ID">
+                    ✉️<span class="mail-dot hidden" id="mail-unread-dot"></span>
+                </button>
                 <button class="icon-btn" onclick="openPromoModal()" title="Ввести промокод">🎟️</button>
 
-                <div class="profile-chip" onclick="openProfileModal()" title="Открыть профиль и статистику">
+                <div class="profile-chip" onclick="openProfileModal()" title="Открыть профиль, ID и статистику">
                     <div class="lvl-badge" id="user-level">LVL 1</div>
                     <div class="xp-bar-wrap">
                         <div class="xp-bar-fill" id="user-xp-bar" style="width: 0%;"></div>
@@ -70,11 +73,11 @@
             <div class="section-header">
                 <div>
                     <h1 class="page-title">Магазин кейсов</h1>
-                    <p class="page-subtitle">Бесплатные кейсы доступны всегда! Повышенный шанс на редкие скины до $2000</p>
+                    <p class="page-subtitle">Бесплатные кейсы доступны всегда! Редкие скины до $10,000 и награды за уровни</p>
                 </div>
                 <div class="filter-pills">
                     <button class="pill active" onclick="filterCases('all', this)">Все (40)</button>
-                    <button class="pill pill-free" onclick="filterCases('free', this)">Бесплатные (Всегда)</button>
+                    <button class="pill pill-free" onclick="filterCases('free', this)">Бесплатные</button>
                     <button class="pill" onclick="filterCases('cheap', this)">Бюджетные</button>
                     <button class="pill" onclick="filterCases('mid', this)">Средние</button>
                     <button class="pill" onclick="filterCases('vip', this)">Элитные</button>
@@ -97,9 +100,7 @@
                         <span class="upg-panel-sum" id="upg-input-sum">$0.00</span>
                     </div>
 
-                    <!-- Режим выбора до 5 скинов -->
                     <div class="upg-slots-grid" id="upg-selected-slots"></div>
-                    <!-- Режим ставки с баланса -->
                     <div class="upg-balance-box hidden" id="upg-balance-box">
                         <div class="upg-bal-top">
                             <span>Сумма с баланса:</span>
@@ -120,10 +121,10 @@
                     </div>
                 </div>
 
-                <!-- Центральный спидометр шанса -->
+                <!-- Центральный спидометр шанса и ползунок сдвига сектора -->
                 <div class="upg-center">
                     <div class="upg-wheel-box">
-                        <svg class="upg-wheel-svg" viewBox="0 0 240 240">
+                        <svg class="upg-wheel-svg" id="upg-wheel-svg" viewBox="0 0 240 240">
                             <circle class="upg-track-bg" cx="120" cy="120" r="98"></circle>
                             <circle class="upg-track-fill" id="upg-chance-arc" cx="120" cy="120" r="98" stroke-dasharray="615.75" stroke-dashoffset="615.75"></circle>
                         </svg>
@@ -135,6 +136,15 @@
                             <div class="upg-chance-desc" id="upg-chance-label">Выберите ставку</div>
                         </div>
                     </div>
+
+                    <div class="upg-sector-control">
+                        <div class="upg-sector-head">
+                            <span>Сдвиг зелёной зоны:</span>
+                            <strong id="upg-sector-deg">0°</strong>
+                        </div>
+                        <input type="range" id="upg-sector-slider" min="0" max="360" value="0" oninput="onUpgradeSectorSlide(this.value)">
+                    </div>
+
                     <button class="btn btn-spin upg-btn-go" id="btn-start-upgrade" onclick="startUpgrade()" disabled>
                         Улучшить »
                     </button>
@@ -163,7 +173,6 @@
                 </div>
             </div>
 
-            <!-- Нижние две колонки выбора -->
             <div class="upg-bottom-grids">
                 <div class="upg-list-box">
                     <div class="upg-list-header">
@@ -221,60 +230,73 @@
         </section>
     </main>
 
-    <!-- Модальное окно открытия кейса -->
+    <!-- Компактное модальное окно открытия кейса (Взрыв кейса) -->
     <div class="modal-overlay" id="case-modal">
-        <div class="modal-window">
+        <div class="modal-window compact-case-modal">
             <button class="modal-close" onclick="closeCaseModal()">✕</button>
-            
-            <div class="modal-top-bar">
-                <div class="modal-case-info">
-                    <div class="modal-case-icon" id="modal-case-icon">📦</div>
-                    <div>
-                        <h2 id="modal-case-title">Название кейса</h2>
-                        <span class="modal-case-tag" id="modal-case-tag">Обычный</span>
-                    </div>
-                </div>
 
-                <div class="multiplier-selector">
-                    <span class="mult-label">Количество:</span>
-                    <div class="mult-buttons" id="mult-buttons">
-                        <button class="mult-btn active" data-count="1" onclick="setMultiplier(1)">1x</button>
-                        <button class="mult-btn" data-count="2" onclick="setMultiplier(2)">2x</button>
-                        <button class="mult-btn" data-count="3" onclick="setMultiplier(3)">3x</button>
-                        <button class="mult-btn" data-count="4" onclick="setMultiplier(4)">4x</button>
-                        <button class="mult-btn" data-count="5" onclick="setMultiplier(5)">5x</button>
-                        <button class="mult-btn" data-count="6" onclick="setMultiplier(6)">6x</button>
-                    </div>
+            <div class="compact-case-header">
+                <h2 id="modal-case-title">Название кейса</h2>
+                <span class="modal-case-tag" id="modal-case-tag">Обычный</span>
+            </div>
+
+            <div class="multiplier-selector compact-mult">
+                <span class="mult-label">Кол-во:</span>
+                <div class="mult-buttons" id="mult-buttons">
+                    <button class="mult-btn active" data-count="1" onclick="setMultiplier(1)">1x</button>
+                    <button class="mult-btn" data-count="2" onclick="setMultiplier(2)">2x</button>
+                    <button class="mult-btn" data-count="3" onclick="setMultiplier(3)">3x</button>
+                    <button class="mult-btn" data-count="4" onclick="setMultiplier(4)">4x</button>
+                    <button class="mult-btn" data-count="5" onclick="setMultiplier(5)">5x</button>
+                    <button class="mult-btn" data-count="6" onclick="setMultiplier(6)">6x</button>
                 </div>
             </div>
 
-            <div class="roulettes-wrapper" id="roulettes-wrapper"></div>
+            <!-- Сцена взрыва кейса -->
+            <div class="case-boom-stage" id="case-boom-stage">
+                <div class="boom-case-icon" id="boom-case-icon">📦</div>
+                <div class="boom-flash" id="boom-flash"></div>
+                <div class="boom-particles" id="boom-particles"></div>
+            </div>
+
+            <!-- Сетка выпавших предметов после взрыва -->
+            <div class="boom-drops-grid hidden" id="boom-drops-grid"></div>
 
             <div class="spin-controls" id="spin-controls">
-                <label class="fast-spin-toggle">
-                    <input type="checkbox" id="fast-spin-checkbox">
-                    <span>⚡ Быстрое открытие</span>
-                </label>
-
                 <button class="btn btn-spin" id="btn-start-spin" onclick="startSpin()">
                     Открыть за <span id="spin-total-price">$0.00</span>
                 </button>
             </div>
 
-            <div class="win-panel hidden" id="win-panel">
-                <h3 class="win-title">🎉 Ваш выигрыш!</h3>
-                <div class="won-items-grid" id="won-items-grid"></div>
-                <div class="win-actions">
-                    <button class="btn btn-secondary" onclick="keepWonItems()">Забрать в инвентарь</button>
-                    <button class="btn btn-success" id="btn-sell-won" onclick="sellWonItems()">Продать всё за $0.00</button>
-                    <button class="btn btn-primary" onclick="resetModalToSpin()">Открыть ещё</button>
-                </div>
+            <div class="win-actions hidden" id="win-actions-bar">
+                <button class="btn btn-secondary" onclick="keepWonItems()">В инвентарь</button>
+                <button class="btn btn-success" id="btn-sell-won" onclick="sellWonItems()">Продать ($0.00)</button>
+                <button class="btn btn-primary" onclick="resetModalToSpin()">Ещё раз</button>
             </div>
 
             <div class="case-contents-section">
-                <h3 class="contents-title">Содержимое кейса и шансы выпадения</h3>
+                <h3 class="contents-title">Содержимое кейса и шансы</h3>
                 <div class="contents-grid" id="case-contents-grid"></div>
             </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно Почты и переводов по ID -->
+    <div class="modal-overlay" id="mail-modal">
+        <div class="modal-window mail-modal-box">
+            <button class="modal-close" onclick="closeSubModal('mail-modal')">✕</button>
+            <h2 style="margin-bottom: 6px;">✉️ Почта и переводы</h2>
+            <p class="mail-subtitle">Ваш ID: <strong id="mail-my-id" style="color: var(--accent);">CASE-000000</strong> • Отправляйте деньги другим игрокам по ID</p>
+
+            <div class="mail-send-form">
+                <input type="text" id="mail-target-id" placeholder="ID получателя (напр. CASE-482910)" maxlength="16">
+                <input type="number" id="mail-send-amount" placeholder="Сумма ($)" min="1" step="1">
+                <input type="text" id="mail-send-note" placeholder="Сообщение (необязательно)" maxlength="40">
+                <button class="btn btn-primary" onclick="sendMoneyByMail()">Отправить перевод</button>
+            </div>
+
+            <h3 class="mail-list-title">История писем и переводов</h3>
+            <div class="mail-messages-list" id="mail-messages-list"></div>
         </div>
     </div>
 
@@ -286,6 +308,10 @@
                 <div class="profile-avatar">👑</div>
                 <div>
                     <h2>Профиль игрока</h2>
+                    <div class="profile-id-row">
+                        <span>ID: <strong id="prof-player-id" style="color: var(--accent);">CASE-000000</strong></span>
+                        <button class="btn-copy-id" onclick="copyPlayerId()">Копировать</button>
+                    </div>
                     <p class="profile-lvl-text">Уровень <strong id="prof-lvl-num" class="text-green">1</strong> • Опыт: <span id="prof-xp-text">0 / 100 XP</span></p>
                 </div>
             </div>
@@ -300,13 +326,13 @@
                     <strong class="stat-val text-green" id="stat-upgrades-won">0</strong>
                 </div>
                 <div class="stat-card">
-                    <span class="stat-label">Самый дорогой дроп</span>
+                    <span class="stat-label">Лучший дроп</span>
                     <strong class="stat-val" id="stat-best-drop" style="color: var(--accent);">Нет</strong>
                 </div>
             </div>
 
             <div class="profile-footer">
-                <button class="btn btn-danger" onclick="resetFullProgress()">Сбросить весь прогресс</button>
+                <button class="btn btn-danger" onclick="resetFullProgress()">Сбросить прогресс</button>
             </div>
         </div>
     </div>
