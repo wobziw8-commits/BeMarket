@@ -257,38 +257,89 @@ function saveState() {
     updateWalletUI();
 }
 
-function checkIncomingNetworkTransfers() {
-    const inboxRaw = localStorage.getItem('caseit_global_transfers');
-    if (!inboxRaw) return;
-    try {
-        const transfers = JSON.parse(inboxRaw);
-        const myIncoming = transfers.filter(t => t.to === state.playerId && !(t.claimedBy || []).includes(state.playerId));
-        if (myIncoming.length > 0) {
-            myIncoming.forEach(tr => {
-                tr.claimedBy = tr.claimedBy || [];
-                tr.claimedBy.push(state.playerId);
-                state.balance = Number((state.balance + tr.amount).toFixed(2));
-                state.mail.unshift({
-                    id: Date.now() + Math.random(),
-                    type: 'in',
-                    from: tr.from,
-                    to: state.playerId,
-                    amount: tr.amount,
-                    note: tr.note || 'Перевод средств',
-                    date: tr.date
-                });
-                state.unreadMail = true;
-                showToast(`✉️ Получен перевод ${formatMoney(tr.amount)} от ${tr.from}!`);
+const SUPABASE_URL = 'https://jbkshkhvyzosfxkverwt.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_PmrkzDfPBZCQPCF_ADf3Bw_EUsuOnhy';
+const sbClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+async function checkIncomingNetworkTransfers() {
+    if (!state.playerId || !sbClient) return;
+    const { data, error } = await sbClient
+        .from('mail_transfers')
+        .select('*')
+        .eq('to_id', state.playerId)
+        .eq('claimed', false);
+
+    if (!error && data && data.length > 0) {
+        for (const tr of data) {
+            await sbClient.from('mail_transfers').update({ claimed: true }).eq('id', tr.id);
+            state.balance = Number((state.balance + Number(tr.amount)).toFixed(2));
+            state.mail.unshift({
+                id: tr.id,
+                type: 'in',
+                from: tr.from_id,
+                to: state.playerId,
+                amount: Number(tr.amount),
+                note: tr.note || 'Перевод по сети',
+                date: new Date(tr.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             });
-            localStorage.setItem('caseit_global_transfers', JSON.stringify(transfers));
-            saveState();
+            state.unreadMail = true;
+            showToast(`✉️ Перевод +${formatMoney(tr.amount)} от ${tr.from_id}!`);
         }
-    } catch (e) {}
+        SoundEngine.playWin(true);
+        saveState();
+        if (document.getElementById('mail-modal').classList.contains('open')) renderMailList();
+    }
 }
+
+async function sendMoneyByMail() {
+    const toId = document.getElementById('mail-target-id').value.trim().toUpperCase();
+    const amount = Number(parseFloat(document.getElementById('mail-send-amount').value).toFixed(2));
+    const note = document.getElementById('mail-send-note').value.trim() || 'Перевод игроку';
+    if (!toId || toId === state.playerId) return showToast('Укажите корректный ID другого игрока!');
+    if (isNaN(amount) || amount < 1 || amount > state.balance) return showToast('Неверная сумма или недостаточно средств!');
+
+    const { error } = await sbClient.from('mail_transfers').insert([
+        { from_id: state.playerId, to_id: toId, amount: amount, note: note, claimed: false }
+    ]);
+
+    if (error) return showToast('❌ Ошибка отправки в Supabase!');
+
+    state.balance = Number((state.balance - amount).toFixed(2));
+    const date = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    state.mail.unshift({ id: Date.now(), type: 'out', from: state.playerId, to: toId, amount, note, date });
+
+    document.getElementById('mail-send-amount').value = '';
+    document.getElementById('mail-send-note').value = '';
+    SoundEngine.playWin(false);
+    saveState();
+    renderMailList();
+    showToast(`✉️ Перевод ${formatMoney(amount)} отправлен на ${toId}!`);
+}
+
 function formatMoney(val) {
     const num = Number(val);
     return '$' + (isNaN(num) ? 0 : num).toFixed(2);
 }
+
+function showToast(msg) {
+    const container = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3400);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initDatabase();
+    loadState();
+    checkIncomingNetworkTransfers();
+    setInterval(checkIncomingNetworkTransfers, 5000);
+    updateWalletUI();
+    renderCases('all');
+    startLiveFeed();
+});
+
 
 function showToast(msg) {
     const container = document.getElementById('toast-container');
@@ -716,5 +767,3 @@ function resetFullProgress() { if (confirm('Сбросить весь прогр
 const BOT_NAMES = ['S1mple_Fan', 'KiberKot', 'ShadowPlay', 'LuckyStrike', 'ProGamer', 'Viper99', 'GhostRider'];
 function pushLiveDrop(s, u) { const t = document.getElementById('live-drop-track'); if (!t || !s) return; const p = s.price !== undefined ? s.price : s.basePrice; const e = document.createElement('div'); e.className = 'live-item'; e.style.borderBottomColor = s.rarity.color; e.innerHTML = `${s.svg}<div class="live-item-info"><div class="live-item-name">${s.name}</div><div class="live-item-user">${u} • ${formatMoney(p)}</div></div>`; t.prepend(e); if (t.children.length > 14) t.lastElementChild.remove(); }
 function startLiveFeed() { for (let i = 0; i < 8; i++) pushLiveDrop(ALL_SKINS[Math.floor(Math.random() * ALL_SKINS.length)], BOT_NAMES[i % BOT_NAMES.length]); setInterval(() => pushLiveDrop(ALL_SKINS[Math.floor(Math.random() * ALL_SKINS.length)], BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)]), 3500); }
-window.addEventListener('storage', (e) => { if (e.key === 'caseit_global_transfers') checkIncomingNetworkTransfers(); });
-document.addEventListener('DOMContentLoaded', () => { initDatabase(); loadState(); checkIncomingNetworkTransfers(); updateWalletUI(); renderCases('all'); startLiveFeed(); });
