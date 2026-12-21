@@ -3,360 +3,44 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CASEit — Симулятор открытия кейсов и Апгрейд</title>
-    <link rel="preconnect" href="https://googleapis.com">
-    <link rel="preconnect" href="https://gstatic.com" crossorigin>
-    <link href="https://googleapis.com" rel="stylesheet">
+    <title>ВЫШКА — Кооперативный хоррор (Supabase)</title>
     <link rel="stylesheet" href="style.css">
+    <!-- Полная рабочая ссылка на библиотеку Supabase -->
+    <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 </head>
 <body>
-
-    <div class="bg-glow bg-glow-1"></div>
-    <div class="bg-glow bg-glow-2"></div>
-
-    <header class="header">
-        <div class="container header-inner">
-            <div class="logo" id="site-logo" ondblclick="triggerLogoSecret()" title="CASEit">
-                <span class="logo-icon">⚡</span>
-                <span class="logo-text">CASE<span class="accent">it</span></span>
-            </div>
-
-            <nav class="nav">
-                <button class="nav-btn active" data-tab="cases" onclick="switchTab('cases')">
-                    <span>Кейсы</span>
-                    <span class="badge" id="cases-count-badge">40</span>
-                </button>
-                <button class="nav-btn" data-tab="upgrader" onclick="switchTab('upgrader')">
-                    <span>🔥 Апгрейд</span>
-                </button>
-                <button class="nav-btn" data-tab="inventory" onclick="switchTab('inventory')">
-                    <span>Инвентарь</span>
-                    <span class="badge" id="inv-count-badge">0</span>
-                </button>
-            </nav>
-
-            <div class="wallet">
-                <button class="icon-btn" id="btn-sound-toggle" onclick="toggleSound()" title="Звуковые эффекты">🔊</button>
-                <button class="icon-btn mail-btn" onclick="openMailModal()" title="Почта и переводы по ID">
-                    ✉️<span class="mail-dot hidden" id="mail-unread-dot"></span>
-                </button>
-                <button class="icon-btn" onclick="openPromoModal()" title="Ввести промокод">🎟️</button>
-
-                <div class="profile-chip" onclick="openProfileModal()" title="Открыть профиль, ID и статистику">
-                    <div class="lvl-badge" id="user-level">LVL 1</div>
-                    <div class="xp-bar-wrap">
-                        <div class="xp-bar-fill" id="user-xp-bar" style="width: 0%;"></div>
-                    </div>
-                </div>
-
-                <div class="balance-box">
-                    <span class="balance-value" id="user-balance">$100.00</span>
-                </div>
-
-                <button class="btn-free-bonus" id="btn-topup-free" onclick="openFreeCasesFilter()">
-                    🎁 Бонус
-                </button>
-            </div>
+    <div id="menu">
+        <h1>ВЫШКА</h1>
+        <p class="subtitle">Один смотрит сверху. Второй выживает внизу.</p>
+        
+        <div class="box">
+            <label for="room-code">Код вышки (придумайте любой):</label>
+            <input type="text" id="room-code" placeholder="Например: vyshka-13" maxlength="20">
         </div>
-    </header>
 
-    <div class="live-drop-bar">
-        <div class="live-tag">
-            <span class="pulse-dot"></span> LIVE ДРОП
+        <div class="box roles">
+            <button id="btn-tower">Занять ВЫШКУ (Наблюдатель)</button>
+            <button id="btn-runner">Спуститься в ЛЕС (Выживший)</button>
         </div>
-        <div class="live-track" id="live-drop-track"></div>
+
+        <p id="lobby-status" class="status hidden">Подключение к частоте...</p>
     </div>
 
-    <main class="container main-content">
-        <!-- Секция кейсов -->
-        <section id="tab-cases" class="tab-section active">
-            <div class="section-header">
-                <div>
-                    <h1 class="page-title">Магазин кейсов</h1>
-                    <p class="page-subtitle">Бесплатные кейсы доступны всегда! Редкие скины до $10,000 и награды за уровни</p>
-                </div>
-                <div class="filter-pills">
-                    <button class="pill active" onclick="filterCases('all', this)">Все (40)</button>
-                    <button class="pill pill-free" onclick="filterCases('free', this)">Бесплатные</button>
-                    <button class="pill" onclick="filterCases('cheap', this)">Бюджетные</button>
-                    <button class="pill" onclick="filterCases('mid', this)">Средние</button>
-                    <button class="pill" onclick="filterCases('vip', this)">Элитные</button>
-                </div>
-            </div>
-
-            <div class="cases-grid" id="cases-grid"></div>
-        </section>
-
-        <!-- Секция Апгрейдера -->
-        <section id="tab-upgrader" class="tab-section">
-            <div class="upgrader-arena">
-                <!-- Левый блок: Ставка (Скины или Баланс) -->
-                <div class="upg-panel">
-                    <div class="upg-panel-header">
-                        <div class="upg-mode-switch">
-                            <button class="upg-mode-btn active" id="mode-btn-skins" onclick="setUpgradeMode('skins')">🔫 СКИН</button>
-                            <button class="upg-mode-btn" id="mode-btn-balance" onclick="setUpgradeMode('balance')">💵 БАЛАНС</button>
-                        </div>
-                        <span class="upg-panel-sum" id="upg-input-sum">$0.00</span>
-                    </div>
-
-                    <div class="upg-slots-grid" id="upg-selected-slots"></div>
-                    <div class="upg-balance-box hidden" id="upg-balance-box">
-                        <div class="upg-bal-top">
-                            <span>Сумма с баланса:</span>
-                            <strong class="text-green" id="upg-bal-val">$0.00</strong>
-                        </div>
-                        <input type="range" id="upg-bal-slider" min="0" max="100" step="0.5" value="0" oninput="onUpgradeBalanceSlide(this.value)">
-                        <div class="upg-bal-presets">
-                            <button onclick="setUpgradeBalancePercent(10)">10%</button>
-                            <button onclick="setUpgradeBalancePercent(25)">25%</button>
-                            <button onclick="setUpgradeBalancePercent(50)">50%</button>
-                            <button onclick="setUpgradeBalancePercent(100)">MAX</button>
-                        </div>
-                    </div>
-
-                    <div class="upg-panel-footer">
-                        <span id="upg-slot-counter">Выбрано: 0/5</span>
-                        <span class="upg-wire-dot"></span>
-                    </div>
-                </div>
-
-                <!-- Центральный спидометр шанса и ползунок сдвига сектора -->
-                <div class="upg-center">
-                    <div class="upg-wheel-box">
-                        <svg class="upg-wheel-svg" id="upg-wheel-svg" viewBox="0 0 240 240">
-                            <circle class="upg-track-bg" cx="120" cy="120" r="98"></circle>
-                            <circle class="upg-track-fill" id="upg-chance-arc" cx="120" cy="120" r="98" stroke-dasharray="615.75" stroke-dashoffset="615.75"></circle>
-                        </svg>
-                        <div class="upg-pointer-orbit" id="upg-pointer-orbit">
-                            <div class="upg-pointer-arrow">▼</div>
-                        </div>
-                        <div class="upg-center-info">
-                            <div class="upg-chance-val" id="upg-chance-text">0.0%</div>
-                            <div class="upg-chance-desc" id="upg-chance-label">Выберите ставку</div>
-                        </div>
-                    </div>
-
-                    <div class="upg-sector-control">
-                        <div class="upg-sector-head">
-                            <span>Сдвиг зелёной зоны:</span>
-                            <strong id="upg-sector-deg">0°</strong>
-                        </div>
-                        <input type="range" id="upg-sector-slider" min="0" max="360" value="0" oninput="onUpgradeSectorSlide(this.value)">
-                    </div>
-
-                    <button class="btn btn-spin upg-btn-go" id="btn-start-upgrade" onclick="startUpgrade()" disabled>
-                        Улучшить »
-                    </button>
-                </div>
-
-                <!-- Правый блок: Целевой скин -->
-                <div class="upg-panel">
-                    <div class="upg-panel-header">
-                        <div class="upg-quick-btns">
-                            <button class="upg-q-btn" onclick="selectUpgradeByMult(2)">2x</button>
-                            <button class="upg-q-btn" onclick="selectUpgradeByMult(5)">5x</button>
-                            <button class="upg-q-btn" onclick="selectUpgradeByMult(10)">10x</button>
-                            <button class="upg-q-btn" onclick="selectUpgradeByChance(30)">30%</button>
-                            <button class="upg-q-btn" onclick="selectUpgradeByChance(50)">50%</button>
-                            <button class="upg-q-btn" onclick="selectUpgradeByChance(70)">70%</button>
-                        </div>
-                        <button class="upg-reset-target" onclick="clearUpgradeTarget()" title="Сбросить цель">✕</button>
-                    </div>
-                    <div class="upg-target-display" id="upg-target-display">
-                        <div class="upg-empty-target">Выберите желаемый скин в списке справа внизу</div>
-                    </div>
-                    <div class="upg-panel-footer">
-                        <span class="upg-wire-dot"></span>
-                        <span class="text-green" id="upg-target-price">$0.00</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="upg-bottom-grids">
-                <div class="upg-list-box">
-                    <div class="upg-list-header">
-                        <h3>🎒 МОИ СКИНЫ</h3>
-                        <button class="upg-clear-btn" onclick="clearUpgradeSelection()">Отменить выбор ✕</button>
-                    </div>
-                    <div class="upg-items-grid" id="upg-my-inventory"></div>
-                </div>
-
-                <div class="upg-list-box">
-                    <div class="upg-list-header upg-target-controls">
-                        <h3>» ВЫ ПОЛУЧАЕТЕ</h3>
-                        <div class="upg-filters">
-                            <select id="upg-rarity-filter" onchange="renderUpgradeTargetPool()">
-                                <option value="all">Все редкости</option>
-                                <option value="milspec">Армейское</option>
-                                <option value="restricted">Запрещённое</option>
-                                <option value="classified">Засекреченное</option>
-                                <option value="covert">Тайное</option>
-                                <option value="gold">Эксклюзив</option>
-                            </select>
-                            <select id="upg-price-sort" onchange="renderUpgradeTargetPool()">
-                                <option value="asc">Сначала дешевле</option>
-                                <option value="desc">Сначала дороже</option>
-                            </select>
-                            <input type="text" id="upg-search-input" placeholder="Поиск..." oninput="renderUpgradeTargetPool()">
-                        </div>
-                    </div>
-                    <div class="upg-items-grid" id="upg-target-pool"></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Секция инвентаря -->
-        <section id="tab-inventory" class="tab-section">
-            <div class="section-header">
-                <div>
-                    <h1 class="page-title">Мой инвентарь</h1>
-                    <p class="page-subtitle">Общая стоимость предметов: <strong id="inv-total-value" class="text-green">$0.00</strong></p>
-                </div>
-                <div class="inv-actions">
-                    <button class="btn btn-danger" id="btn-sell-all" onclick="sellAllItems()">
-                        Продать всё (<span id="sell-all-amount">$0.00</span>)
-                    </button>
-                </div>
-            </div>
-
-            <div class="inventory-grid" id="inventory-grid"></div>
-            <div class="empty-state" id="inventory-empty">
-                <div class="empty-icon">📦</div>
-                <h3>Инвентарь пуст</h3>
-                <p>Открой свой первый кейс, чтобы получить крутые скины!</p>
-                <button class="btn btn-primary" onclick="switchTab('cases')">Перейти к кейсам</button>
-            </div>
-        </section>
-    </main>
-
-    <!-- Компактное модальное окно открытия кейса (Взрыв кейса) -->
-    <div class="modal-overlay" id="case-modal">
-        <div class="modal-window compact-case-modal">
-            <button class="modal-close" onclick="closeCaseModal()">✕</button>
-
-            <div class="compact-case-header">
-                <h2 id="modal-case-title">Название кейса</h2>
-                <span class="modal-case-tag" id="modal-case-tag">Обычный</span>
-            </div>
-
-            <div class="multiplier-selector compact-mult">
-                <span class="mult-label">Кол-во:</span>
-                <div class="mult-buttons" id="mult-buttons">
-                    <button class="mult-btn active" data-count="1" onclick="setMultiplier(1)">1x</button>
-                    <button class="mult-btn" data-count="2" onclick="setMultiplier(2)">2x</button>
-                    <button class="mult-btn" data-count="3" onclick="setMultiplier(3)">3x</button>
-                    <button class="mult-btn" data-count="4" onclick="setMultiplier(4)">4x</button>
-                    <button class="mult-btn" data-count="5" onclick="setMultiplier(5)">5x</button>
-                    <button class="mult-btn" data-count="6" onclick="setMultiplier(6)">6x</button>
-                </div>
-            </div>
-
-            <!-- Сцена взрыва кейса -->
-            <div class="case-boom-stage" id="case-boom-stage">
-                <div class="boom-case-icon" id="boom-case-icon">📦</div>
-                <div class="boom-flash" id="boom-flash"></div>
-                <div class="boom-particles" id="boom-particles"></div>
-            </div>
-
-            <!-- Сетка выпавших предметов после взрыва -->
-            <div class="boom-drops-grid hidden" id="boom-drops-grid"></div>
-
-            <div class="spin-controls" id="spin-controls">
-                <button class="btn btn-spin" id="btn-start-spin" onclick="startSpin()">
-                    Открыть за <span id="spin-total-price">$0.00</span>
-                </button>
-            </div>
-
-            <div class="win-actions hidden" id="win-actions-bar">
-                <button class="btn btn-secondary" onclick="keepWonItems()">В инвентарь</button>
-                <button class="btn btn-success" id="btn-sell-won" onclick="sellWonItems()">Продать ($0.00)</button>
-                <button class="btn btn-primary" onclick="resetModalToSpin()">Ещё раз</button>
-            </div>
-
-            <div class="case-contents-section">
-                <h3 class="contents-title">Содержимое кейса и шансы</h3>
-                <div class="contents-grid" id="case-contents-grid"></div>
-            </div>
+    <div id="game-container" class="hidden">
+        <div id="hud">
+            <span id="role-title">РОЛЬ</span>
+            <span id="objective">Топливо: 0 / 3</span>
+            <span id="battery">Заряд: 100%</span>
         </div>
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div id="controls-hint"></div>
     </div>
 
-    <!-- Модальное окно Почты и переводов по ID -->
-    <div class="modal-overlay" id="mail-modal">
-        <div class="modal-window mail-modal-box">
-            <button class="modal-close" onclick="closeSubModal('mail-modal')">✕</button>
-            <h2 style="margin-bottom: 6px;">✉️ Почта и переводы</h2>
-            <p class="mail-subtitle">Ваш ID: <strong id="mail-my-id" style="color: var(--accent);">CASE-000000</strong> • Отправляйте деньги другим игрокам по ID</p>
-
-            <div class="mail-send-form">
-                <input type="text" id="mail-target-id" placeholder="ID получателя (напр. CASE-482910)" maxlength="16">
-                <input type="number" id="mail-send-amount" placeholder="Сумма ($)" min="1" step="1">
-                <input type="text" id="mail-send-note" placeholder="Сообщение (необязательно)" maxlength="40">
-                <button class="btn btn-primary" onclick="sendMoneyByMail()">Отправить перевод</button>
-            </div>
-
-            <h3 class="mail-list-title">История писем и переводов</h3>
-            <div class="mail-messages-list" id="mail-messages-list"></div>
-        </div>
+    <div id="game-over" class="hidden">
+        <h2 id="end-title">СВЯЗЬ ПОТЕРЯНА</h2>
+        <button onclick="location.reload()">Вернуться в меню</button>
     </div>
 
-    <!-- Модальное окно Профиля и Статистики -->
-    <div class="modal-overlay" id="profile-modal">
-        <div class="modal-window profile-modal-box">
-            <button class="modal-close" onclick="closeSubModal('profile-modal')">✕</button>
-            <div class="profile-header">
-                <div class="profile-avatar">👑</div>
-                <div>
-                    <h2>Профиль игрока</h2>
-                    <div class="profile-id-row">
-                        <span>ID: <strong id="prof-player-id" style="color: var(--accent);">CASE-000000</strong></span>
-                        <button class="btn-copy-id" onclick="copyPlayerId()">Копировать</button>
-                    </div>
-                    <p class="profile-lvl-text">Уровень <strong id="prof-lvl-num" class="text-green">1</strong> • Опыт: <span id="prof-xp-text">0 / 100 XP</span></p>
-                </div>
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <span class="stat-label">Открыто кейсов</span>
-                    <strong class="stat-val" id="stat-cases-opened">0</strong>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-label">Успешных апгрейдов</span>
-                    <strong class="stat-val text-green" id="stat-upgrades-won">0</strong>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-label">Лучший дроп</span>
-                    <strong class="stat-val" id="stat-best-drop" style="color: var(--accent);">Нет</strong>
-                </div>
-            </div>
-
-            <div class="profile-footer">
-                <button class="btn btn-danger" onclick="resetFullProgress()">Сбросить прогресс</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Модальное окно Промокодов -->
-    <div class="modal-overlay" id="promo-modal">
-        <div class="modal-window promo-modal-box">
-            <button class="modal-close" onclick="closeSubModal('promo-modal')">✕</button>
-            <h2 style="margin-bottom: 8px;">🎟️ Активация промокода</h2>
-            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 18px;">
-                Введи промокод для получения бонуса на баланс.<br>
-                <span style="font-size: 11px; opacity: 0.8;">Подсказка: попробуй <b>CASEIT</b>, <b>DAIWER</b> или <b>START</b></span>
-            </p>
-            <div class="promo-input-row">
-                <input type="text" id="promo-code-input" placeholder="ВВЕДИТЕ КОД..." maxlength="20">
-                <button class="btn btn-primary" onclick="redeemPromoCode()">Активировать</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="toast-container" id="toast-container"></div>
-
-<script src="https://unpkg.com"></script>
-<script src="script.js"></script>
-
+    <script src="game.js"></script>
 </body>
 </html>
