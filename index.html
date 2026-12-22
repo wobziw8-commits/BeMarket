@@ -1,46 +1,123 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ВЫШКА — Кооперативный хоррор (Supabase)</title>
-    <link rel="stylesheet" href="style.css">
-    <!-- Полная рабочая ссылка на библиотеку Supabase -->
-    <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>МАФИЯ — ОНЛАЙН</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="menu">
-        <h1>ВЫШКА</h1>
-        <p class="subtitle">Один смотрит сверху. Второй выживает внизу.</p>
-        
-        <div class="box">
-            <label for="room-code">Код вышки (придумайте любой):</label>
-            <input type="text" id="room-code" placeholder="Например: vyshka-13" maxlength="20">
+  <div class="noise"></div>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <div>
+          <strong>МАФИЯ</strong>
+          <small>ОНЛАЙН</small>
         </div>
+      </div>
+      <div id="connectionStatus" class="connection"><span></span> Подключение...</div>
+    </header>
 
-        <div class="box roles">
-            <button id="btn-tower">Занять ВЫШКУ (Наблюдатель)</button>
-            <button id="btn-runner">Спуститься в ЛЕС (Выживший)</button>
+    <section id="homeView" class="view active">
+      <div class="hero">
+        <p class="eyebrow">КЛАССИЧЕСКАЯ ИГРА</p>
+        <h1>ГОРОД СПИТ.<br><em>МАФИЯ НЕ СПИТ.</em></h1>
+        <p class="hero-text">Собирайте команду, находите мафию и принимайте решения до рассвета.</p>
+      </div>
+
+      <div class="menu-grid">
+        <article class="panel">
+          <p class="panel-title">СОЗДАТЬ ИГРУ</p>
+          <label for="hostName">Ваше имя</label>
+          <input id="hostName" maxlength="16" placeholder="Например: Алекс" autocomplete="nickname">
+          <button id="createRoomButton" class="button primary">Создать комнату</button>
+        </article>
+
+        <article class="panel">
+          <p class="panel-title">ВОЙТИ В ИГРУ</p>
+          <label for="playerName">Ваше имя</label>
+          <input id="playerName" maxlength="16" placeholder="Например: Алекс" autocomplete="nickname">
+          <label for="roomCode">Код комнаты</label>
+          <input id="roomCode" class="code-input" maxlength="5" placeholder="A1B2C">
+          <button id="joinRoomButton" class="button secondary">Войти в комнату</button>
+        </article>
+      </div>
+      <p id="homeError" class="error"></p>
+    </section>
+
+    <section id="gameView" class="view">
+      <div class="room-head">
+        <div>
+          <p class="eyebrow">КОМНАТА</p>
+          <div class="room-code-wrap">
+            <strong id="roomCodeLabel">XXXXX</strong>
+            <button id="copyCodeButton" class="icon-button" title="Скопировать код">⧉</button>
+          </div>
         </div>
+        <button id="leaveRoomButton" class="text-button">Выйти</button>
+      </div>
 
-        <p id="lobby-status" class="status hidden">Подключение к частоте...</p>
-    </div>
+      <div class="game-layout">
+        <aside class="players-panel">
+          <div class="panel-heading">
+            <span>ИГРОКИ</span>
+            <b id="playerCount">0/12</b>
+          </div>
+          <div id="playersList" class="players-list"></div>
+        </aside>
 
-    <div id="game-container" class="hidden">
-        <div id="hud">
-            <span id="role-title">РОЛЬ</span>
-            <span id="objective">Топливо: 0 / 3</span>
-            <span id="battery">Заряд: 100%</span>
-        </div>
-        <canvas id="gameCanvas" width="800" height="600"></canvas>
-        <div id="controls-hint"></div>
-    </div>
+        <section class="game-panel">
+          <div id="lobbyPanel" class="phase-panel">
+            <p class="phase-kicker">ОЖИДАНИЕ ИГРОКОВ</p>
+            <h2>Город собирается</h2>
+            <p id="lobbyHint">Нужны минимум 4 игрока.</p>
+            <button id="startGameButton" class="button primary" disabled>Начать игру</button>
+          </div>
 
-    <div id="game-over" class="hidden">
-        <h2 id="end-title">СВЯЗЬ ПОТЕРЯНА</h2>
-        <button onclick="location.reload()">Вернуться в меню</button>
-    </div>
+          <div id="activePanel" class="phase-panel hidden">
+            <div class="phase-head">
+              <div>
+                <p id="phaseKicker" class="phase-kicker">НОЧЬ</p>
+                <h2 id="phaseTitle">Наступила ночь</h2>
+              </div>
+              <div id="roundBadge" class="round-badge">РАУНД 1</div>
+            </div>
+            <div class="phase-timer"><span>ДО КОНЦА ФАЗЫ</span><strong id="phaseTimer">--:--</strong></div>
 
-    <script src="game.js"></script>
+            <div id="roleCard" class="role-card">
+              <span>ВАША РОЛЬ</span>
+              <strong id="roleName">—</strong>
+              <p id="roleHint"></p>
+            </div>
+
+            <div id="actionArea" class="action-area">
+              <p id="actionTitle" class="action-title">Выберите игрока</p>
+              <div id="actionTargets" class="targets"></div>
+              <button id="confirmActionButton" class="button primary hidden" disabled>ОК</button>
+              <button id="hostNextButton" class="button primary hidden">Завершить фазу</button>
+            </div>
+
+            <div class="game-log-wrap">
+              <p>ХРОНИКА ГОРОДА</p>
+              <div id="gameLog" class="game-log"></div>
+            </div>
+          </div>
+
+          <div id="endedPanel" class="phase-panel hidden">
+            <p class="phase-kicker">ИГРА ОКОНЧЕНА</p>
+            <h2 id="winnerTitle">Победа мирных</h2>
+            <p id="winnerText"></p>
+            <button id="playAgainButton" class="button primary hidden">Новая партия</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="game.js"></script>
 </body>
 </html>
