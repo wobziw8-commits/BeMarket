@@ -17,7 +17,9 @@ const els = {
   roomCodeLabel: document.querySelector("#roomCodeLabel"),
   copyCodeButton: document.querySelector("#copyCodeButton"),
   leaveRoomButton: document.querySelector("#leaveRoomButton"),
+  playersPanel: document.querySelector("#playersPanel"),
   playerCount: document.querySelector("#playerCount"),
+  togglePlayersButton: document.querySelector("#togglePlayersButton"),
   playersList: document.querySelector("#playersList"),
   lobbyPanel: document.querySelector("#lobbyPanel"),
   lobbyHint: document.querySelector("#lobbyHint"),
@@ -563,6 +565,15 @@ function renderPlayers() {
   }).join("");
 }
 
+function setPlayersCollapsed(collapsed) {
+  els.playersPanel.classList.toggle("collapsed", collapsed);
+  els.playersList.hidden = collapsed;
+  els.togglePlayersButton.setAttribute("aria-expanded", String(!collapsed));
+  els.togglePlayersButton.innerHTML = collapsed
+    ? 'Показать <span aria-hidden="true">⌄</span>'
+    : 'Скрыть <span aria-hidden="true">⌃</span>';
+}
+
 function renderRole(me) {
   if (!me || roomState.phase === "lobby") return;
   const mafia = me.role === "mafia";
@@ -701,6 +712,11 @@ els.playerName.value = playerName;
 els.createRoomButton.addEventListener("click", createRoom);
 els.joinRoomButton.addEventListener("click", joinRoom);
 els.leaveRoomButton.addEventListener("click", leaveRoom);
+els.togglePlayersButton.addEventListener("click", () => {
+  const collapsed = !els.playersPanel.classList.contains("collapsed");
+  setPlayersCollapsed(collapsed);
+  localStorage.setItem("mafia_players_collapsed", String(collapsed));
+});
 els.copyCodeButton.addEventListener("click", async () => {
   if (currentRoomCode) await navigator.clipboard?.writeText(currentRoomCode);
 });
@@ -717,4 +733,8 @@ els.roomCode.addEventListener("keydown", (event) => {
 });
 
 setConnection("online", "Подключено");
+const savedPlayersCollapsed = localStorage.getItem("mafia_players_collapsed");
+setPlayersCollapsed(savedPlayersCollapsed === null
+  ? window.matchMedia("(max-width: 760px)").matches
+  : savedPlayersCollapsed === "true");
 setInterval(updatePhaseTimer, 1000);

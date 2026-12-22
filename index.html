@@ -61,10 +61,15 @@
       </div>
 
       <div class="game-layout">
-        <aside class="players-panel">
+        <aside id="playersPanel" class="players-panel">
           <div class="panel-heading">
             <span>ИГРОКИ</span>
-            <b id="playerCount">0/12</b>
+            <div class="players-heading-actions">
+              <b id="playerCount">0/12</b>
+              <button id="togglePlayersButton" class="players-toggle" type="button" aria-expanded="true" aria-controls="playersList">
+                Скрыть <span aria-hidden="true">⌃</span>
+              </button>
+            </div>
           </div>
           <div id="playersList" class="players-list"></div>
         </aside>
