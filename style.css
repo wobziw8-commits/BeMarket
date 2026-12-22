@@ -886,11 +886,6 @@ body[data-phase="day"] .game-log-wrap > p { color: #8b7854; }
 }
 
 .panel-heading { gap: 8px; }
-.players-heading-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .players-toggle {
   display: inline-flex;
   align-items: center;
@@ -913,7 +908,7 @@ body[data-phase="day"] .game-log-wrap > p { color: #8b7854; }
   color: #e0c28d;
   background: rgba(216,181,118,.07);
 }
-.players-panel.collapsed .panel-heading { border-bottom-color: transparent; }
+.room-actions { display: flex; align-items: center; gap: 12px; }
 
 body[data-phase="day"] .players-toggle {
   border-color: rgba(70, 63, 48, .17);
@@ -927,9 +922,9 @@ body[data-phase="day"] .players-toggle:hover {
 }
 
 @media (max-width: 760px) {
-  .players-panel { max-height: none; }
-  .players-panel.collapsed { min-height: 0; }
-  .players-panel.collapsed .panel-heading { height: 50px; }
-  .players-heading-actions { gap: 8px; }
-  .players-toggle { min-height: 32px; padding: 0 10px; font-size: 10px; }
+  .room-actions { gap: 6px; }
+  .room-actions .players-toggle { min-height: 32px; padding: 0 8px; font-size: 9px; }
+  .room-actions .players-toggle span { display: none; }
 }
+
+.game-layout.players-hidden { grid-template-columns: minmax(0, 1fr); }

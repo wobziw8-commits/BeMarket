@@ -17,6 +17,7 @@ const els = {
   roomCodeLabel: document.querySelector("#roomCodeLabel"),
   copyCodeButton: document.querySelector("#copyCodeButton"),
   leaveRoomButton: document.querySelector("#leaveRoomButton"),
+  gameLayout: document.querySelector(".game-layout"),
   playersPanel: document.querySelector("#playersPanel"),
   playerCount: document.querySelector("#playerCount"),
   togglePlayersButton: document.querySelector("#togglePlayersButton"),
@@ -547,6 +548,7 @@ function escapeHtml(value) {
 
 function renderPlayers() {
   els.playerCount.textContent = `${roomState.players.length}/12`;
+  updatePlayersToggleLabel();
   els.playersList.innerHTML = roomState.players.map((player) => {
     const isYou = player.id === playerId;
     const initial = player.name.charAt(0).toUpperCase();
@@ -566,12 +568,22 @@ function renderPlayers() {
 }
 
 function setPlayersCollapsed(collapsed) {
-  els.playersPanel.classList.toggle("collapsed", collapsed);
-  els.playersList.hidden = collapsed;
+  els.playersPanel.hidden = collapsed;
+  els.gameLayout.classList.toggle("players-hidden", collapsed);
   els.togglePlayersButton.setAttribute("aria-expanded", String(!collapsed));
-  els.togglePlayersButton.innerHTML = collapsed
-    ? 'Показать <span aria-hidden="true">⌄</span>'
-    : 'Скрыть <span aria-hidden="true">⌃</span>';
+  updatePlayersToggleLabel();
+}
+
+function updatePlayersToggleLabel() {
+  const action = els.playersPanel.hidden ? "Показать" : "Скрыть";
+  const arrow = els.playersPanel.hidden ? "⌄" : "⌃";
+  els.togglePlayersButton.innerHTML = `${action} игроков · ${els.playerCount.textContent} <span aria-hidden="true">${arrow}</span>`;
+}
+
+function togglePlayersList() {
+  const collapsed = !els.playersPanel.hidden;
+  setPlayersCollapsed(collapsed);
+  localStorage.setItem("mafia_players_collapsed", String(collapsed));
 }
 
 function renderRole(me) {
@@ -712,11 +724,7 @@ els.playerName.value = playerName;
 els.createRoomButton.addEventListener("click", createRoom);
 els.joinRoomButton.addEventListener("click", joinRoom);
 els.leaveRoomButton.addEventListener("click", leaveRoom);
-els.togglePlayersButton.addEventListener("click", () => {
-  const collapsed = !els.playersPanel.classList.contains("collapsed");
-  setPlayersCollapsed(collapsed);
-  localStorage.setItem("mafia_players_collapsed", String(collapsed));
-});
+els.togglePlayersButton.addEventListener("click", togglePlayersList);
 els.copyCodeButton.addEventListener("click", async () => {
   if (currentRoomCode) await navigator.clipboard?.writeText(currentRoomCode);
 });

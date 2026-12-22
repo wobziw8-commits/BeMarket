@@ -57,19 +57,19 @@
             <button id="copyCodeButton" class="icon-button" title="Скопировать код">⧉</button>
           </div>
         </div>
-        <button id="leaveRoomButton" class="text-button">Выйти</button>
+        <div class="room-actions">
+          <button id="togglePlayersButton" class="players-toggle" type="button" aria-expanded="true" aria-controls="playersPanel">
+            Скрыть игроков <span aria-hidden="true">⌃</span>
+          </button>
+          <button id="leaveRoomButton" class="text-button">Выйти</button>
+        </div>
       </div>
 
       <div class="game-layout">
         <aside id="playersPanel" class="players-panel">
           <div class="panel-heading">
             <span>ИГРОКИ</span>
-            <div class="players-heading-actions">
-              <b id="playerCount">0/12</b>
-              <button id="togglePlayersButton" class="players-toggle" type="button" aria-expanded="true" aria-controls="playersList">
-                Скрыть <span aria-hidden="true">⌃</span>
-              </button>
-            </div>
+            <b id="playerCount">0/12</b>
           </div>
           <div id="playersList" class="players-list"></div>
         </aside>
